@@ -1,0 +1,24 @@
+# Python environments and bytecode
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Local secrets; a safe example may be committed
+.env
+.env.*
+!.env.example
+
+# Original dataset copies (keep processed data tracked)
+/data/raw/
+/data/MedQuAD/
+
+# Caches and logs
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+logs/
+*.log
