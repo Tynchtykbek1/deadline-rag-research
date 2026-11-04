@@ -1,0 +1,37 @@
+{
+  "counts": {
+    "answer_templates_shared_across_splits": 7,
+    "dev_queries": 602,
+    "dev_topics": 212,
+    "documents": 3000,
+    "records": 3000,
+    "test_queries": 2398,
+    "test_topics": 848,
+    "topic_overlap": 0,
+    "topics": 1060
+  },
+  "input_sha256": "cb93d3d4d9a51b0a5c2a1f308766fdf8ab562cea53e40523aa8ff585b030b852",
+  "limitations": [
+    "Qrels are incomplete: other documents may also answer a question.",
+    "Identical answer templates may occur across topic splits.",
+    "Topic labels are not guaranteed to separate aliases or related diseases.",
+    "Topic titles aid lexical matching; this is not a medical diagnosis evaluation."
+  ],
+  "output_sha256": {
+    "corpus.jsonl": "b69729feab510e93011f779e601765662a4e30d121b413631c588751ad5b6313",
+    "qrels_dev.tsv": "c3f0db48557d2c22140a2c0e6cab9ea15d073e8726d0d71ee3c1eacbe39f953e",
+    "qrels_test.tsv": "88239eb4eb302f60e74ce07f9d63fd269028a70d996f5f7e9e6d32f78ec43ce2",
+    "queries_dev.jsonl": "712b5e2e5aa6867b79a838ed54be142463ddd46d04086d7f266901d81045f4d9",
+    "queries_test.jsonl": "4c2b263f201b8d6d405f82141ba5ea918cf38a2c50d6852e7c3c839dbab8964a"
+  },
+  "rules": {
+    "corpus": "shared across dev and test",
+    "deduplication": "normalized (topic, answer)",
+    "document": "topic + two newlines + answer; no question field",
+    "normalization": "collapse whitespace, strip, casefold",
+    "qrels": "binary relevance for original answer document only",
+    "split": "sorted normalized topics; Random(42).shuffle; floor(20%) dev, rest test"
+  },
+  "seed": 42,
+  "version": 1
+}

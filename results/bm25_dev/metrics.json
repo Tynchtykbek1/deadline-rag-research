@@ -1,0 +1,48 @@
+{
+  "split": "dev",
+  "queries": 602,
+  "documents": 3000,
+  "config": {
+    "k1": 1.5,
+    "b": 0.75,
+    "idf": "log(1 + (N-df+0.5)/(df+0.5))",
+    "tokenizer": "Unicode word tokens; casefold; no stemming or stopword removal",
+    "query_tf": "unique query terms",
+    "tie_break": "ascending doc_id; zero scores included"
+  },
+  "metrics": {
+    "1": {
+      "precision": 0.3388704318936877,
+      "recall": 0.3388704318936877,
+      "ndcg": 0.3388704318936877
+    },
+    "5": {
+      "precision": 0.19368770764119786,
+      "recall": 0.96843853820598,
+      "ndcg": 0.6847247343571327
+    },
+    "10": {
+      "precision": 0.09950166112956907,
+      "recall": 0.9950166112956811,
+      "ndcg": 0.6936594051880304
+    }
+  },
+  "timing": {
+    "index_seconds": 1.0931699000000208,
+    "mean_search_ms": 12.151318106307931,
+    "p50_search_ms": 11.3079000000198,
+    "p95_search_ms": 20.15920000008009,
+    "scope": "search including tokenization and sorting; excludes file I/O and evaluation; no warmup"
+  },
+  "input_sha256": {
+    "corpus.jsonl": "b69729feab510e93011f779e601765662a4e30d121b413631c588751ad5b6313",
+    "queries_dev.jsonl": "712b5e2e5aa6867b79a838ed54be142463ddd46d04086d7f266901d81045f4d9",
+    "qrels_dev.tsv": "c3f0db48557d2c22140a2c0e6cab9ea15d073e8726d0d71ee3c1eacbe39f953e"
+  },
+  "script_sha256": "f7d94a4114d96c8aa4a68ae70e2c511c94b19ac9c68a2e6bfc232a09ca2912dd",
+  "environment": {
+    "python": "3.10.7",
+    "platform": "Windows-10-10.0.26200-SP0"
+  },
+  "limitations": "Incomplete reference-answer qrels; metrics do not measure full relevance or answer generation."
+}
