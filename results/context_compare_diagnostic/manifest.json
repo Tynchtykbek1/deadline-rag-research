@@ -1,0 +1,21 @@
+{
+  "model": "qwen2.5:1.5b",
+  "query_id": "q_0000001-1",
+  "num_thread": 4,
+  "context_limits": [
+    3000,
+    1200
+  ],
+  "orders": [
+    [
+      3000,
+      1200
+    ],
+    [
+      1200,
+      3000
+    ]
+  ],
+  "repetitions": 2,
+  "cache_flag_definition": "true when one condition reused prompt cache and the other did not"
+}

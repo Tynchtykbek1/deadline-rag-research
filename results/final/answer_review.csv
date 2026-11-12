@@ -1,0 +1,4 @@
+query_id,generation,judge,correctness,completeness,faithfulness,citation_support
+q_0000257-5,insufficient_evidence,not_applicable,,,,
+q_0000612-2,completed,scored,2,2,2,2
+q_0000950-1,completed,scored,2,2,2,2
