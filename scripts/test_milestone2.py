@@ -134,6 +134,37 @@ class MilestoneTests(unittest.TestCase):
                            {'delay': .01, 'snapshot': good, 'late': True}])
         self.assertEqual(r['output_type'], 'evidence')
 
+    def test_snapshot_validated_after_cutoff_is_not_promoted(self):
+        good = {**snapshot(), 'output_type': 'answer', 'answer': 'Supported [d_a]'}
+        clock = [1000.0]
+
+        def submit(path, request):
+            atomic_json(path, request)
+            atomic_json(path.parent / '0.json', {**good, 'completed_at': clock[0]})
+            atomic_json(path.parent / 'done.json', {})
+
+        def validate(*args):
+            clock[0] += 2
+            return True
+
+        with DeadlineService(DOCS, SETTINGS, worker=fake_worker, worker_data={'events': []}) as service:
+            with patch('deadline_rag.time.perf_counter', side_effect=lambda: clock[0]), \
+                 patch('deadline_rag.atomic_json', side_effect=submit), \
+                 patch('deadline_rag.valid_snapshot', side_effect=validate):
+                result = service.request('alpha', 1)
+        self.assertEqual(result['output_type'], 'fallback')
+        self.assertTrue(result['timed_out'])
+        self.assertEqual(result['overshoot_ms'], 1000)
+
+    def test_rejects_nonfinite_budgets_and_overlapping_requests(self):
+        with DeadlineService(DOCS, SETTINGS, worker=fake_worker, worker_data={'events': []}) as service:
+            for budget in (float('nan'), float('inf')):
+                with self.assertRaisesRegex(ValueError, 'finite'):
+                    service.request('alpha', budget)
+            with service._request_lock, self.assertRaisesRegex(RuntimeError, 'one request'):
+                service.request('alpha', 1)
+            self.assertEqual(service.counter, 0)
+
     def test_completed_answer_published(self):
         good = {**snapshot(), 'output_type': 'answer', 'answer': 'Supported [d_a]', 'completed_stage': 'generation'}
         r = self.run_fake([{'delay': 0, 'snapshot': snapshot()}, {'delay': .01, 'snapshot': good}])

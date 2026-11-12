@@ -6,6 +6,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 from pathlib import Path
+from build_benchmark import matches_text_sha256, sha256
 from evaluation import evaluate
 from run_bm25 import metrics
 from retrieval_utils import rrf, cache_identity, cache_key, cache_valid, digest
@@ -13,6 +14,13 @@ from compare_retrieval import Neural, load_snapshot
 
 
 class RetrievalTests(unittest.TestCase):
+    def test_processed_source_digest_accepts_only_uniform_checkout_line_endings(self):
+        original = b'one\r\ntwo\r\n'
+        expected = sha256(original)
+        self.assertTrue(matches_text_sha256(b'one\ntwo\n', expected))
+        self.assertFalse(matches_text_sha256(b'one\ntwo\r\n', expected))
+        self.assertFalse(matches_text_sha256(b'one\nchanged\n', expected))
+
     def test_rank_one(self):
         self.assertEqual(metrics(['a', 'b', 'c'], {'a'}, 1),
                          {'precision': 1, 'recall': 1, 'ndcg': 1})

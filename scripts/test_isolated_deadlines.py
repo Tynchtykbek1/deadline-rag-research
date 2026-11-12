@@ -56,10 +56,11 @@ class IsolationTests(unittest.TestCase):
         job.k, job.handle, job.pid = Mock(), 7, None
         job.k.AssignProcessToJobObject.return_value = True
         job.k.ResumeThread.return_value = 1
-        with patch('_winapi.CreateProcess', return_value=(11, 12, 99, 100)) as create, \
-             patch('_winapi.CloseHandle'):
+        winapi = Mock()
+        winapi.CreateProcess.return_value = (11, 12, 99, 100)
+        with patch.dict(sys.modules, {'_winapi': winapi}), patch('windows_job.subprocess.STARTUPINFO', create=True):
             job.start('ollama.exe', child_environment(23001))
-        self.assertTrue(create.call_args.args[5] & 4)
+        self.assertTrue(winapi.CreateProcess.call_args.args[5] & 4)
         self.assertEqual([c[0] for c in job.k.mock_calls], ['AssignProcessToJobObject', 'ResumeThread'])
         self.assertEqual(job.pid, 99)
 
@@ -68,7 +69,9 @@ class IsolationTests(unittest.TestCase):
         job.k, job.handle, job.pid = Mock(), 7, None
         job.k.AssignProcessToJobObject.return_value = False
         job.k.WaitForSingleObject.return_value = 0
-        with patch('_winapi.CreateProcess', return_value=(11, 12, 99, 100)), patch('_winapi.CloseHandle'):
+        winapi = Mock()
+        winapi.CreateProcess.return_value = (11, 12, 99, 100)
+        with patch.dict(sys.modules, {'_winapi': winapi}), patch('windows_job.subprocess.STARTUPINFO', create=True):
             with self.assertRaisesRegex(RuntimeError, 'ownership'):
                 job.start('ollama.exe', child_environment(23001))
         job.k.ResumeThread.assert_not_called()

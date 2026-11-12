@@ -77,16 +77,16 @@ def audit(base, documents, queries):
         if hashes[name] != manifest['output_sha256'][name]:
             raise ValueError(f'Manifest hash mismatch: {name}')
     source = ROOT / 'data/processed/ghr_3000_qa.jsonl'
-    hashes[source.name] = digest(source)
-    if hashes[source.name] != manifest['input_sha256']:
+    from build_benchmark import matches_text_sha256, normalize
+    if not matches_text_sha256(source.read_bytes(), manifest['input_sha256']):
         raise ValueError('Processed source hash mismatch')
+    hashes[source.name] = manifest['input_sha256']
     records = read_jsonl(source)
     by_id = {r['id']: r for r in records}
     if len(documents) != 3000 or len(queries) != 602 or len(records) != 3000:
         raise ValueError('Unexpected benchmark counts')
     if len({q['topic'] for q in queries}) != 212 or manifest['seed'] != 42:
         raise ValueError('Unexpected dev topics or seed')
-    from build_benchmark import normalize
     topics = sorted({normalize(r['topic']) for r in records})
     random.Random(42).shuffle(topics)
     if len(topics) != 1060 or {q['topic'] for q in queries} != set(topics[:212]):

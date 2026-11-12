@@ -1,5 +1,7 @@
 # Milestone 2 methodology
 
+This describes the historical milestone 2 protocol. Later test100, study3 and warm deadline experiments are described in the [internship report](internship_report.md).
+
 This is an experimental local RAG prototype for the UniME internship supervised
 by Francesco La Rosa. Current bounded results: `results/milestone2_verified/`.
 Generation remains blocked by local socket permissions; no successful real model

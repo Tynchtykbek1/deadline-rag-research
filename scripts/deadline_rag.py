@@ -1,8 +1,10 @@
 """One warm indexed worker, atomic completed snapshots, bounded cancellation."""
 import json
+import math
 import multiprocessing as mp
 import os
 import tempfile
+import threading
 import time
 from pathlib import Path
 from run_bm25 import ROOT
@@ -98,6 +100,7 @@ class DeadlineService:
         self.folder = Path(self.temp.name)
         self.process, self.counter = None, 0
         self.setup_history = []
+        self._request_lock = threading.Lock()
 
     def start(self):
         if self.process is not None and self.process.is_alive():
@@ -132,40 +135,52 @@ class DeadlineService:
         return (time.perf_counter()-start)*1000
 
     def request(self, query, budget, pipeline='progressive', generate_answer=True, on_evidence=None):
-        if not isinstance(query, str) or len(query) > 4000 or budget < .02:
-            raise ValueError('Query must be <=4000 characters and budget >=0.02 seconds')
+        """Run one request. Callers own the lifecycle and any evidence callback."""
+        if not isinstance(query, str) or len(query) > 4000 or not math.isfinite(budget) or budget < .02:
+            raise ValueError('Query must be <=4000 characters and budget finite and >=0.02 seconds')
+        if not self._request_lock.acquire(blocking=False):
+            raise RuntimeError('DeadlineService supports one request at a time')
+        try:
+            return self._request(query, budget, pipeline, generate_answer, on_evidence)
+        finally:
+            self._request_lock.release()
+
+    def _request(self, query, budget, pipeline, generate_answer, on_evidence):
         if self.process is None or not self.process.is_alive():
             raise RuntimeError('Call start() to explicitly warm the indexed worker first')
+        start = time.perf_counter()
         self.counter += 1
         job_id = f'job-{self.counter:05d}'
         job = self.folder / job_id
         job.mkdir()
-        start = time.perf_counter()
         end = start + budget
         work_end = end - min(.05, budget/4)
         atomic_json(job / 'request.json', {'job': job_id, 'query': query,
                     'work_end': work_end, 'pipeline': pipeline, 'generate': generate_answer})
         latest, first, number, timed_out = None, None, 0, False
         while True:
-            while (job / f'{number}.json').exists():
+            while time.perf_counter() < work_end and (job / f'{number}.json').exists():
                 try:
                     candidate = json.loads((job / f'{number}.json').read_text(encoding='utf-8'))
                 except (PermissionError, FileNotFoundError):
                     break
                 number += 1
                 if candidate['completed_at'] <= work_end and valid_snapshot(candidate, self.corpus_ids):
+                    observed_at = time.perf_counter()
+                    if observed_at >= work_end:
+                        break
                     latest = candidate
-                    if first is None and candidate['retrieval']['results']:
-                        first = (time.perf_counter()-start)*1000
+                    if first is None and candidate['evidence']:
+                        first = (observed_at-start)*1000
                         if on_evidence:
                             on_evidence(candidate)
-            if (job / 'done.json').exists():
-                if (job / f'{number}.json').exists() and time.perf_counter() < work_end:
-                    time.sleep(.001)
-                    continue
-                break
             if time.perf_counter() >= work_end:
                 timed_out = True
+                break
+            if (job / 'done.json').exists():
+                if (job / f'{number}.json').exists():
+                    time.sleep(.001)
+                    continue
                 break
             if not self.process.is_alive():
                 break
@@ -179,21 +194,21 @@ class DeadlineService:
         if error.exists():
             latest['worker_error'] = json.loads(error.read_text(encoding='utf-8'))['error']
             latest['status'] = 'worker_error'
-        elapsed = (time.perf_counter()-start)*1000
         diagnostics = job / 'ollama_diagnostics.json'
         if diagnostics.exists():
             latest['ollama_diagnostics'] = json.loads(diagnostics.read_text(encoding='utf-8'))
         if timed_out:
             latest['supervisor_error'] = 'TimeoutError: overall request work budget exhausted'
-        return {**latest, 'query': query, 'requested_deadline_s': budget, 'actual_return_ms': elapsed,
-                'overshoot_ms': max(0, elapsed-budget*1000), 'time_to_first_evidence_ms': first,
+        result = {**latest, 'query': query, 'requested_deadline_s': budget, 'time_to_first_evidence_ms': first,
                 'timed_out': timed_out, 'cleanup_ms': cleanup_ms, 'worker_terminated': self.process is None,
                 'condition': 'warm indexed worker; Ollama model residency not assumed',
                 'pipeline': pipeline, 'snapshots_received': number,
                 'generation_stage_attempted': (job / 'generation_started.json').exists(),
                 'model_requested': self.settings.get('ollama', {}).get('model'),
                 'generation_settings': self.generation_settings, 'model_identity': self.model_identity,
-                'prompt': latest.get('prompt', make_prompt(query, latest.get('evidence', [])))}
+                'prompt': latest['prompt'] if 'prompt' in latest else make_prompt(query, latest.get('evidence', []))}
+        elapsed = (time.perf_counter()-start)*1000
+        return {**result, 'actual_return_ms': elapsed, 'overshoot_ms': max(0, elapsed-budget*1000)}
 
     def close(self):
         self.stop_worker()

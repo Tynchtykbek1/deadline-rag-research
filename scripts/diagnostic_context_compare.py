@@ -72,7 +72,6 @@ def run_condition(condition, repetition, sequence, query, retrieval, by_id, outp
         connect_timeout=2.0,
         read_timeout=REQUEST_TIMEOUT_S,
         num_predict=384,
-        pending_dir=str(output / "pending"),
     )
     client.options["num_thread"] = THREADS
     if not client.model_identity.get("available"):
@@ -164,29 +163,27 @@ def main():
                 )
             )
 
-    by_repetition = {r: [x for x in records if x["repetition"] == r] for r in (1, 2)}
     rows = []
     for record in records:
         metrics = record["ollama_metrics"]
-        pair = by_repetition[record["repetition"]]
-        reuse_classes = {x["ollama_metrics"]["prompt_eval_cached_count"] > 0 for x in pair}
-        record["cache_state_unequal_in_pair"] = len(reuse_classes) > 1
+        total_tokens = metrics["prompt_eval_count"]
+        cached_tokens = metrics["prompt_eval_cached_count"]
         rows.append(
             {
                 "repetition": record["repetition"],
                 "sequence": record["sequence"],
                 "context_limit": record["context_limit"],
                 "prompt_sha256": record["prompt_sha256"],
-                "prompt_eval_count": metrics["prompt_eval_count"],
-                "prompt_eval_cached_count": metrics["prompt_eval_cached_count"],
-                "prompt_eval_duration_ms": metrics["prompt_eval_duration"] / 1e6,
-                "eval_duration_ms": metrics["eval_duration"] / 1e6,
-                "total_duration_ms": metrics["total_duration"] / 1e6,
+                "prompt_eval_count": total_tokens,
+                "prompt_eval_cached_count": cached_tokens,
+                "reported_cache_fraction": cached_tokens / total_tokens
+                if cached_tokens is not None and total_tokens else None,
+                **{key + "_ms": metrics[key] / 1e6 if metrics[key] is not None else None
+                   for key in ("prompt_eval_duration", "eval_duration", "total_duration")},
                 "output_tokens": metrics["eval_count"],
                 "structurally_valid": record["structural_validation"]["valid"],
                 "source_citations": "|".join(record["source_citations"]),
                 "context_omitted_chars": record["context_characters_omitted"],
-                "cache_state_unequal_in_pair": record["cache_state_unequal_in_pair"],
             }
         )
     with (args.output / "comparison.csv").open("w", newline="", encoding="utf-8") as file:
@@ -202,16 +199,16 @@ def main():
             "context_limits": CONDITIONS,
             "orders": orders,
             "repetitions": REPETITIONS,
-            "cache_flag_definition": "true when one condition reused prompt cache and the other did not",
+            "cache_fraction_definition": "reported cached count divided by reported prompt count",
         },
     )
-    print("rep seq context prompt_ms cached eval_ms output valid cache_unequal")
+    print("rep seq context prompt_ms cached eval_ms output valid cache_fraction")
     for row in rows:
         print(
             f"{row['repetition']:>3} {row['sequence']:>3} {row['context_limit']:>7} "
-            f"{row['prompt_eval_duration_ms']:>9.1f} {row['prompt_eval_cached_count']:>6} "
-            f"{row['eval_duration_ms']:>8.1f} {row['output_tokens']:>6} "
-            f"{str(row['structurally_valid']):>5} {str(row['cache_state_unequal_in_pair']):>13}"
+            f"{row['prompt_eval_duration_ms']} {row['prompt_eval_cached_count']} "
+            f"{row['eval_duration_ms']} {row['output_tokens']} "
+            f"{row['structurally_valid']} {row['reported_cache_fraction']}"
         )
     print(f"Saved diagnostic results to: {args.output}")
 

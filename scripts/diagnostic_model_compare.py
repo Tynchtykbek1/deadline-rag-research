@@ -54,7 +54,6 @@ def run_model(model, num_thread, query, retrieval, evidence, output):
         connect_timeout=2.0,
         read_timeout=REQUEST_TIMEOUT_S,
         num_predict=384,
-        pending_dir=str(output / "pending"),
     )
     client.options["num_thread"] = num_thread
     if not client.model_identity.get("available"):
@@ -157,9 +156,8 @@ def main():
     for row in rows:
         print(
             f"{row['model']:<29} {row['num_thread']:>7} {str(row['valid']):<6} "
-            f"{row['load_ms']:>8.1f} {row['prompt_eval_ms']:>10.1f} "
-            f"{row['eval_ms']:>8.1f} {row['prompt_tokens']:>11} "
-            f"{row['output_tokens']:>11} {row['total_ms']:>9.1f}"
+            f"{row['load_ms']} {row['prompt_eval_ms']} {row['eval_ms']} "
+            f"{row['prompt_tokens']} {row['output_tokens']} {row['total_ms']}"
         )
     print(f"Saved diagnostic results to: {args.output}")
 

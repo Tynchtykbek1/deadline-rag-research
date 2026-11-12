@@ -1,5 +1,7 @@
 # Final milestone resumption ? 7 November 2026
 
+The test100 and study3 runs below were pending on 7 November. Both are present in the 12 November snapshot. See the current [audit](repository_audit.md) for verification and remaining gaps.
+
 The historical milestone-2 stop instruction below is superseded by the user's
 request to resume final evaluation and reporting. No commit or push.
 

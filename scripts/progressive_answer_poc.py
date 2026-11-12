@@ -1,5 +1,6 @@
 """Progressive extractive-answer proof of concept for three MedQuAD questions."""
 import argparse
+import math
 import re
 import time
 from pathlib import Path
@@ -88,8 +89,6 @@ def extractive_candidate(query, evidence):
             cue_score = _cue_score(sentence, intent)
             if relevance == 0 or cue_score == 0:
                 continue
-            if intent == "definition" and cue_score == 0:
-                continue
             score = (cue_score * 10 + relevance, cue_score, relevance, -len(sentence))
             if best is None or score > best[0]:
                 best = (score, sentence, evidence_item["doc_id"])
@@ -134,7 +133,7 @@ def run_one(service, query, budget, with_ollama, model):
         "time_to_first_candidate_ms": (
             (candidate_at - started) * 1000 if candidate else None
         ),
-        "publication_ms": (candidate_at - started) * 1000,
+        "candidate_stage_ready_ms": (candidate_at - started) * 1000,
         "manual_usefulness": None,
         "manual_citation_support": None,
         "manual_notes": None,
@@ -178,8 +177,8 @@ def main():
     args = parser.parse_args()
     if args.output.exists():
         parser.error(f"Output directory already exists: {args.output}")
-    if args.budget < 0.02:
-        parser.error("--budget must be at least 0.02 seconds")
+    if not math.isfinite(args.budget) or args.budget < 0.02:
+        parser.error("--budget must be finite and at least 0.02 seconds")
     args.output.mkdir(parents=True)
 
     documents, queries = load_inputs()
@@ -211,12 +210,12 @@ def main():
             "manual_review_required": True,
         },
     )
-    print("query_id output_type candidate_ms publication_ms llm_completed")
+    print("query_id output_type candidate_ms candidate_stage_ready_ms llm_completed")
     for result in results:
         print(
             f"{result['query_id']} {result['output_type']} "
             f"{result['time_to_first_candidate_ms']!s} "
-            f"{result['publication_ms']:.1f} "
+            f"{result['candidate_stage_ready_ms']:.1f} "
             f"{result['llm']['completed']}"
         )
     print(f"Saved progressive-answer results to: {args.output}")

@@ -1,9 +1,9 @@
 # Local retrieval and deadline-aware evidence delivery
 ## UniME internship - EXPLORATORY FINAL
-Supervisor: Francesco La Rosa. Final milestone, 7 November 2026.
-No author name, student number or degree programme is asserted because none was
-verified for this project. Held-out retrieval: **executed**.
-Three-question answer/judge study: **recorded**.
+Supervisor Francesco La Rosa. Audit update 12 November 2026.
+The 100-query held-out retrieval run and three-question development study both
+have saved artifacts. The [repository audit](repository_audit.md) records the
+reviewed commit and verification scope.
 
 ### 1. Problem and scope
 The internship investigates whether a small, reproducible retrieval-augmented
@@ -16,8 +16,8 @@ snapshot are different observations; none establishes clinical reliability.
 
 The implementation is a Python command-line testbed, without a vector database
 or orchestration service. Retrieval settings were fixed using development work.
-The final held-out protocol freezes configurations, source/input/model hashes
-before selecting 100 test IDs with Random(2026) from sorted IDs. The same 100 IDs
+The saved protocol specifies freezing configurations and source, input and model
+hashes before selecting 100 test IDs with Random(2026) from sorted IDs. The same 100 IDs
 are assigned to all five methods. This is a **100-query held-out test subset**,
 not the complete 2,398-query test set. The selected IDs and freeze record are in
 `results/final/`; parameters must not be adjusted after observing test results.
@@ -65,11 +65,11 @@ known topic or reference answer for routing.
 Precision, Recall and NDCG are macro-averaged at K=1,5,10: nine metrics per method.
 Precision divides by K even when fewer documents are returned; Recall uses all
 labelled positives. Full tables are in `retrieval_dev602.csv`, `hierarchy_dev30.csv`
-and `retrieval_test100.csv`. Missing held-out cells remain explicitly pending.
-Online latency includes query encoding, search, sorting, fusion and reranking as
-applicable, with device synchronization. Model/index loading, cache validation,
-warmup and result I/O are measured separately. Expensive test inference checkpoints
-each query/method; valid corpus embeddings and pinned model snapshots are reused.
+and `retrieval_test100.csv`. Online latency includes query encoding, search,
+sorting, fusion and reranking as applicable, with device synchronization.
+Model and index loading, cache validation, warmup and result I/O sit outside
+this timer. Hierarchical BM25 builds its restricted per-query index inside
+the timer.
 
 | Method, 602 dev queries | P@1 | R@5 | NDCG@10 | Mean / p50 / p95 ms |
 |---|---:|---:|---:|---:|
@@ -81,11 +81,9 @@ each query/method; valid corpus embeddings and pinned model snapshots are reused
 The reranker gives the strongest reported dev ranking metrics, at much higher CPU
 cost. Its mean retains an unexplained **6,261,173.874 ms (about 104-minute)** outlier
 for q_0000691-3; the cause is unconfirmed. No sample was deleted or replaced. This
-mean is not a clean steady-state performance estimate. A 100-query runtime
-projection is approximately 26.4 minutes using retained means, versus roughly
-9 minutes using medians, before setup. The conservative projection exceeds the
-20-minute execution threshold, so held-out inference is prepared for ordinary CMD
-with resume rather than run inside this session. Host stalls can take longer.
+mean is sensitive to host stalls. The historical development rankings and raw
+latency file are absent from the audit snapshot. The saved dev summary reports
+the outlier and retains it in the mean.
 
 On the separate 30-query dev subset, flat BM25 achieved P@1=0.5333,
 R@5=0.9333 and NDCG@10=0.7631. Hierarchical BM25 achieved 0.3333, 0.7667 and
@@ -93,6 +91,23 @@ R@5=0.9333 and NDCG@10=0.7631. Hierarchical BM25 achieved 0.3333, 0.7667 and
 latency 8.960 versus 6.152 ms. This hierarchy reduced search work but **did not
 improve retrieval quality**. The 30-query subset must not be pooled with 602-query
 metrics as if they were the same experiment.
+
+| Method, 100 held-out queries | Recall@1 | Recall@10 | nDCG@10 | Saved p95 ms |
+|---|---:|---:|---:|---:|
+| BM25 | 0.40 | 0.99 | 0.723 | 7.8 |
+| Dense | 0.60 | 0.96 | 0.794 | 47.8 |
+| Hybrid RRF | 0.59 | 0.99 | 0.807 | 69.2 |
+| Hybrid + cross-encoder | 0.84 | 1.00 | 0.931 | 8542.6 |
+| Hierarchical BM25 | 0.35 | 0.99 | 0.658 | 17.8 |
+
+The audit recalculated the table from 500 ranking checkpoints and the frozen
+qrels. Both lexical rankings were also reproduced from the corpus. The
+cross-encoder reranked the same 50 fused candidates and placed more labelled
+documents near the top, with retrieval latency alone exceeding 5 seconds at
+the median. The hierarchy gave weaker rankings and higher p95 than flat BM25
+on these 100 queries. Indexing fewer candidates did reduce the mean latency in
+the separate dev30 experiment. These two observations are consistent with
+different workloads and per-query indexing overhead.
 
 Neural truncation is material: 825/3,000 dense documents (27.5%) exceeded the
 256-token limit. For the historical reranker, 1,360/30,100 evaluated pairs (4.5183%)
@@ -119,12 +134,11 @@ invented for uncited prose. Prompts require preservation of qualifiers such as
 source supports a claim, and the stored faithfulness field remains not assessed.
 
 One structured diagnostic completed in 64,015.2 ms with first evidence at 49.357 ms
-(`results/rag_structured_31345_21638`). It preserved "some cases" in the FGD1 claim.
+(see `results/final/structured_review.json`). It preserved "some cases" in the FGD1 claim.
 However, claim 1 cited S1 alone while its developmental description and male
 predominance required S3. This is a documented **citation-support error**, despite
-status=completed and valid=true. Earlier free-text failures and rejected answers
-remain preserved. This single, repeatedly inspected development question is not
-an unbiased quality estimate, and no additional question-specific tuning was done.
+status=completed and valid=true. This repeatedly inspected development question gives one example of a
+structurally valid answer with incomplete citation support.
 
 A separate preliminary study fixes three distinct dev IDs with seed 2026, at most
 one generation per question (120 seconds each), and at most one judge call for each
@@ -140,7 +154,12 @@ citation support against evidence. Prompt/data, scores, explanations and failure
 are recorded. Question, answer, reference and evidence are explicitly untrusted
 data. Bounded judge views may omit reference/evidence text; full references and
 omission counts are retained for review. The readable table is
-`results/final/answer_review.md`. Current study status: **recorded**.
+`results/final/answer_review.md`. The study recorded two structurally accepted
+answers and one abstention. The accepted answers returned internally in 31.6
+and 37.8 seconds. Both received 2/2 in every model-judged dimension. One judge
+explanation described sources absent from the rendered answer, and another
+described a complete answer while also acknowledging missing detail. These
+scores provide limited evidence of answer quality.
 
 <!-- PAGE -->
 ### 5. Deadline results and lifecycle
@@ -182,7 +201,14 @@ The isolated runner verifies zero active processes in its owned Job before clear
 quarantine and proceeding. Cleanup/resource occupation can continue after response
 publication; total CLI duration is not bounded by the response deadline. The earlier
 shared-server experiment in `deadline_structured_2347_16316` remains **1/12**, paused
-after an unconfirmed request. It is not merged with the isolated protocol.
+after an unconfirmed request. The archived summary treats it as a separate trial.
+
+A separate warm experiment paired hybrid retrieval with hybrid plus reranking.
+The two untimed baseline trials produced structurally accepted answers in
+39.2 and 59.8 seconds. All 24 deadline trials published sources only, and all
+24 exceeded their 1, 3, 5 or 10 second budget at publication. Late server output
+was drained for diagnostics. The fixed A-before-B order, small query set and
+variable prompt-cache reuse limit causal conclusions about reranking latency.
 
 <!-- PAGE -->
 ### 6. Conclusions, limitations and thesis extensions
@@ -203,12 +229,18 @@ the unexplained timing outlier. The 1,060-topic sample provides breadth without
 establishing representativeness. Unit-test counts are software checks only and
 are never used as evidence of answer quality.
 
-Held-out test100 and the three-question study remain pending until their ordinary
-terminal outputs exist. This draft intentionally leaves missing metrics blank and
-does not extrapolate dev quality to unseen queries. The frozen protocol, explicit
-call limits and resumable checkpoints allow completion without retuning. Refresh
-consolidated tables after execution with `python scripts/final_eval.py refresh`.
-The report's status and tables are regenerated from artifacts, not manually filled.
+A three-question extractive proof of concept produced two relevant definition
+sentences and abstained on the third question. All three ask for definitions.
+The source text is copied verbatim. That supports traceability of the extraction.
+It leaves question relevance and sufficiency for manual review. The historical
+candidate-stage timing excludes file publication and any later generation.
+
+One model diagnostic recorded 48.9 s for Qwen2.5-Coder 3B and 24.3 s for
+Qwen2.5 1.5B on one prompt. Output length also changed from 136 to 88 tokens.
+In the four context runs, 1,200 characters reduced the reported prompt length
+from 691 to 439 tokens. Prompt-cache reuse and generation length differed across
+runs. The shorter context also omitted more evidence. These diagnostics show
+observed timings for specific runs, with no general estimate of speed or quality.
 
 Future thesis work can investigate passage-level hierarchies, evidence/claim
 entailment checks, independent blinded human review, a suitable independent judge,
@@ -218,13 +250,14 @@ images remain **future thesis work**, not implemented internship results. They
 would require separate data provenance, task definitions and safety evaluation.
 
 ### Reproducibility and evidence
-Primary evidence: `results/dev_restored`, `results/milestone2_verified/retrieval30`,
-`results/rag_structured_31345_21638`, and `results/isolated_cold_1788_30484`.
-Consolidation and source hashes: `results/final/provenance.json`. Frozen settings
-and exact samples: `freeze.json`, `test_selected_ids.json`, `dev_selected_ids.json`.
-Relevant code: `compare_retrieval.py` (cached neural pipelines), `local_rag.py`
-(structured generation), `isolated_deadlines.py` (owned trials), `final_eval.py`
-(held-out/study protocol), and `final_report.py` (artifact-only consolidation).
+This snapshot includes test100 rankings, study3 generation and judge records,
+warm paired trials, and the final development and cold-deadline summaries.
+The raw dev602, dev30, isolated-cold and first structured diagnostic runs named
+in `results/final/provenance.json` are absent. Their reported values are
+available as consolidated artifacts. The audit verifies the tracked data and
+saved test100 metrics with `python scripts/verify_audit_snapshot.py --replay-lexical`.
+Frozen settings and samples are in `results/final/`. The HTML in that directory
+is a historical export.
 
 ### Primary references
 1. [MedQuAD repository, dataset maintainers](https://github.com/abachaa/MedQuAD).

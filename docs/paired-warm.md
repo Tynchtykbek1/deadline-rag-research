@@ -1,5 +1,7 @@
 # Paired warm experiment
 
+The tracked local run completed 26 trials. Both baseline trials returned structurally accepted answers. All 24 timed trials published sources after the deadline. See the [audit](repository_audit.md) for the artifact check.
+
 Run from the repository root in ordinary PowerShell with Ollama running and the
 installed `qwen2.5-coder:3b` available:
 

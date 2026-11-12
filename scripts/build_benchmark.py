@@ -23,6 +23,15 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def matches_text_sha256(data, expected):
+    """Match exact bytes or the alternate uniform Git checkout line ending."""
+    if sha256(data) == expected:
+        return True
+    lf = data.replace(b'\r\n', b'\n')
+    crlf = lf.replace(b'\n', b'\r\n')
+    return (data == lf and sha256(crlf) == expected) or (data == crlf and sha256(lf) == expected)
+
+
 def jsonl(rows):
     return "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows).encode("utf-8")
 
@@ -118,6 +127,8 @@ def main():
     parser.add_argument('--input', type=Path, default=ROOT / 'data/processed/ghr_3000_qa.jsonl')
     parser.add_argument('--output', type=Path, default=ROOT / 'data/benchmark')
     args = parser.parse_args()
+    if args.output.exists():
+        parser.error('--output already exists; choose a new benchmark directory')
     result = build(args.input, args.output)
     print(json.dumps(result['counts'], indent=2))
     print('Saved to:', args.output)

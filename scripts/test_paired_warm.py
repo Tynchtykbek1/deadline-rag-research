@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from deadline_rag import atomic_json
-from paired_warm import Broker, load, summarize, ROOT
+from paired_warm import Broker, load, summarize
 
 
 class FakeClient:
@@ -27,7 +27,7 @@ class FakeClient:
 
 class Tests(unittest.TestCase):
     def test_broker_keeps_stream_until_terminal_ack(self):
-        with tempfile.TemporaryDirectory(dir=ROOT/".cache") as name:
+        with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             job = folder/'job-00001'
             job.mkdir()
@@ -50,7 +50,7 @@ class Tests(unittest.TestCase):
                 broker.thread.join(3)
 
     def test_unconfirmed_stream_stops_batch(self):
-        with tempfile.TemporaryDirectory(dir=ROOT/".cache") as name:
+        with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             job = folder/'job-00001'
             job.mkdir()
@@ -61,7 +61,7 @@ class Tests(unittest.TestCase):
                 broker.settle(job)
 
     def test_errors_and_lateness_are_independent(self):
-        with tempfile.TemporaryDirectory(dir=ROOT/".cache") as name:
+        with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             records = [dict(mode='B', deadline_s=1, result_type='sources_only',
                             errors=['backend error'], late=True, publication_ms=1001)]
