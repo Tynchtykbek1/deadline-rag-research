@@ -1,13 +1,16 @@
 # Repository audit and research integrity review
 
-Audit date 12 November 2026. Repository
+The initial engineering audit on 12 November 2026 inspected repository
 [Tynchtykbek1/deadline-rag-research](https://github.com/Tynchtykbek1/deadline-rag-research),
 branch [audit-snapshot-2026-11-12](https://github.com/Tynchtykbek1/deadline-rag-research/tree/audit-snapshot-2026-11-12),
 commit [1f46f22c1c0648af17597ded32e270864ff9e55a](https://github.com/Tynchtykbek1/deadline-rag-research/commit/1f46f22c1c0648af17597ded32e270864ff9e55a).
-The Linux checkout had 641 tracked files and a shallow history of one commit.
-The original Windows workspace, model cache, Ollama installation and raw
-MedQuAD XML were unavailable. All fixes were made locally. No commit or push
-was performed.
+The initial Linux checkout had 641 tracked files and a shallow history of one
+commit. The original Windows workspace, model cache, Ollama installation and
+raw MedQuAD XML were unavailable. The resulting changes are included in the
+commit reviewed in the submission verification below.
+
+The audit history below describes the GitHub checkout before the original
+evidence was available. The submission verification records the archive review.
 
 ## Architecture and experiment ownership
 
@@ -56,8 +59,8 @@ selected topics. This changes the scoring corpus and creates query-time index
 cost. The held-out data show higher p95 and lower nDCG than flat BM25. Keep this
 result in the report. The reranker improves ordering on its candidate set, but
 its latency comparison includes both first-stage retrievers, fusion and the
-cross-encoder. The experiments use the same held-out queries and ranking
-depth. Their workload estimates exclude initialization and I/O. No measured
+cross-encoder. The test100 methods use the same held-out queries and a maximum ranking
+depth of 50. Hierarchical BM25 can return fewer candidates. Their workload estimates exclude initialization and I/O. No measured
 results establish performance on other hardware.
 
 ## Research integrity
@@ -94,9 +97,8 @@ results establish performance on other hardware.
   freeze-pinned scripts. Use the original Windows environment for an exact
   historical inference replay.
 
-1. Before submitting, recover the missing historical run directories and the
-   upstream MedQuAD revision from the original workspace if available. Check the
-   files against `results/final/provenance.json` and preserve the original exports.
+1. Include the verified companion evidence archive with the submission. Record
+   the upstream MedQuAD revision if it becomes available.
 2. Submit the current Markdown report with the saved test100 and deadline tables.
    Use the plain-English guide to rehearse why ranking success and response
    success are different measurements.
@@ -104,3 +106,127 @@ results establish performance on other hardware.
    before collecting a larger held-out sample. Use an independent reviewer.
    Record evidence readiness, candidate readiness, final publication, generation
    completion and server settlement separately. Use fresh output directories.
+
+## Submission verification
+
+**READY WITH LIMITATIONS.** The [reviewed commit](https://github.com/Tynchtykbek1/deadline-rag-research/commit/26ee873d0be772c486d62887e47939366e52609a)
+supports submission as an exploratory internship study. It provides a
+benchmark reproducible from the processed sample and a measured comparison of ranking effectiveness,
+retrieval cost and publication under a response budget. The cross-encoder
+increased Recall@1 from 0.59 for its hybrid input to 0.84, with saved p95
+retrieval latency rising from 69.2 ms to 8.54 s. The tested hierarchy ranked
+fewer labelled documents first than flat BM25 and had higher held-out p95.
+The deadline trials illustrate how evidence can survive an unfinished answer
+attempt and how final publication can miss a budget despite an in-budget return.
+
+At this commit, the model-free verifier reproduced the two lexical rankings
+and recalculated all five methods' metrics from the 500 saved ranking
+checkpoints. All 26 warm publication payloads and all eight warm summary rows
+agreed with their per-trial records. The three study outcomes and two judge
+scores agreed with the saved records. The cold deadline table and summary were reproduced from the recovered
+manifest, all 12 trial checkpoints and all 12 early evidence snapshots.
+Publication met the budget in 8/12 trials, the internal return met it in 12/12,
+and 0/12 completed an answer. The recovered records support qrel hits in 12/12
+final evidence sets and 8/12 first snapshots. The Linux test suite passed on a repeat run
+with 84 passes and one native Windows test skipped. The first run exposed a
+race in `test_snapshot_validated_after_cutoff_is_not_promoted`: the fixture
+and its fake worker can both write `done.tmp`. The offline evidence verifier
+passed independently. This documentation review leaves the test code as-is.
+
+### Provenance sources recovered outside GitHub
+
+At commit `26ee873`, two of the 41 entries in `sources_sha256` match byte for
+byte and six match after reversing a uniform LF/CRLF checkout conversion. The
+remaining 33 are outside the reviewed commit and included in
+`deadline-rag-original-evidence.zip`. On 18 November, all 33 matched their
+GitHub provenance SHA-256 hashes byte for byte. The consolidator itself matches
+`consolidator_sha256` exactly.
+
+The archive also supports recalculation of all dev602 ranking metrics and the
+reranker latency statistics, plus direct review of the structured diagnostic
+citation. The dev30 ranking metrics were replayed on the same queries. The
+dev30 historical timings and non-reranker dev602 timings remain table-backed.
+
+| Missing files, relative to repository root | Count | Evidence |
+|---|---:|---|
+| `results/dev_restored/comparison.csv`, `{bm25,dense,hybrid,reranked}/rankings.jsonl` under the same directory, and `reranked/latencies.jsonl` | 6 | Original dev602 table, rankings and reranker latency outlier |
+| `results/milestone2_verified/retrieval30/comparison.csv` | 1 | Original dev30 summary |
+| `results/isolated_cold_1788_30484/manifest.json`, `items/*.json` and `attempts/*/early_evidence.json` under the same directory | 25 | One manifest, 12 trial checkpoints and 12 first-evidence snapshots. The manifest below gives every exact trial and attempt path. |
+| `results/rag_structured_31345_21638/items/request.json` | 1 | Original structured diagnostic and its cited passages |
+
+For a fuller evidence archive, also look for `results/dev_restored/experiment.json`
+and the per-method `latencies.jsonl` files, the `retrieval30/items/` checkpoints
+and two evaluation JSONs, and the original `data/MedQuAD/3_GHR_QA` source revision.
+Those extra files are outside the 33 missing manifest entries. The dev602
+experiment metadata records the pair-truncation count. The XMLs and upstream
+revision are needed to reproduce sampling from MedQuAD.
+
+### Read-only Windows verification
+
+Run this in PowerShell from the original workspace. It reads the provenance
+record directly from the reviewed commit and checks each exact local filename.
+It also identifies which paths were absent from that commit, even if they
+have since been recovered locally. It writes nothing.
+
+```powershell
+Set-Location -LiteralPath 'D:\Portfolio\deadline-rag-research'
+$python = if (Test-Path -LiteralPath '.\.venv\Scripts\python.exe') { '.\.venv\Scripts\python.exe' } else { 'python' }
+@'
+from collections import Counter
+from hashlib import sha256
+from pathlib import Path
+import json
+import subprocess
+
+commit = "26ee873d0be772c486d62887e47939366e52609a"
+manifest = json.loads(subprocess.check_output(
+    ["git", "show", f"{commit}:results/final/provenance.json"]
+))
+tracked = set(subprocess.check_output(
+    ["git", "ls-tree", "-r", "--name-only", commit], text=True
+).splitlines())
+counts = Counter()
+for name, expected in manifest["sources_sha256"].items():
+    relative = name.replace(chr(92), "/")
+    path = Path(relative)
+    if not path.is_file():
+        status = "MISSING"
+    else:
+        data = path.read_bytes()
+        actual = sha256(data).hexdigest()
+        lf = data.replace(b"\r\n", b"\n")
+        crlf = lf.replace(b"\n", b"\r\n")
+        eol_match = (
+            (data == lf and sha256(crlf).hexdigest() == expected)
+            or (data == crlf and sha256(lf).hexdigest() == expected)
+        )
+        status = "EXACT" if actual == expected else "EOL_ONLY" if eol_match else "MISMATCH"
+        if status == "MISMATCH":
+            print(f"  expected {expected}; actual {actual}")
+    counts[status] += 1
+    origin = "TRACKED" if relative in tracked else "ABSENT_FROM_REVIEWED_COMMIT"
+    print(f"{status:9} {origin:27} {relative}")
+print(dict(sorted(counts.items())))
+'@ | & $python -
+```
+
+`EXACT` is byte-level verification. `EOL_ONLY` identifies a uniform checkout
+line-ending conversion. Preserve the local bytes and record that distinction.
+For `MISSING` or `MISMATCH`, look for an original backup and keep the claim
+labelled as summary-backed until the original can be inspected. Record the
+check output alongside any recovered files. A matching hash verifies file
+identity against the historical manifest. An independent result replay still
+requires inspecting the relevant rankings, evidence IDs or timing records.
+
+### Handoff checklist
+
+1. Apply the documentation corrections and use the current Markdown report or
+   a fresh export. The archived HTML still contains outdated pending wording.
+2. Share the reviewed GitHub branch and the report with Francesco La Rosa.
+   Include the test100 table and the cold and warm deadline tables.
+3. Attach `deadline-rag-original-evidence.zip` with its original paths. Keep
+   the report's qualifications on historical timing coverage.
+4. Present the answer study as a three-question development diagnostic. Its
+   two completed outputs and same-model judge scores do not establish a
+   population answer-quality rate. A full historical replay and new inference
+   are outside this exploratory submission.

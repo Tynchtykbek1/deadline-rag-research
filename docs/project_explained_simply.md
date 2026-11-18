@@ -39,17 +39,17 @@ that the system found too little evidence.
 - On 100 held-out queries, reranking put the labelled answer document first in
   84 cases. BM25 put it first in 40. The saved 95th-percentile retrieval time
   was about 8.54 seconds for reranking and 7.8 milliseconds for BM25.
-- The hierarchy narrowed the search. Its held-out top result was correct by
-  the benchmark label in 35 cases, and its p95 was about 17.8 milliseconds.
+- The hierarchy narrowed the search. It ranked the labelled document first in
+  35 of 100 held-out cases, and its p95 was about 17.8 milliseconds.
   Building the small index for every question takes time too.
-- In the cold-model trial, evidence was published on time in eight of 12
-  cases. In the warm experiment, all 24 timed publications were late. Neither
+- The original cold-model records show evidence published on time in eight
+  of 12 cases. In the warm experiment, all 24 timed publications were late. Neither
   timed experiment produced a completed model answer.
 - In a separate three-question study with a 120-second budget, the model
   produced two structurally valid answers and abstained once. The same model
   judged its own answers, so the scores need independent review.
-- An extractive prototype copied a relevant sentence for two definition
-  questions and abstained on the third. It measures candidate readiness.
+- An extractive prototype copied a definition sentence for two questions and
+  abstained on the third. It measures candidate readiness.
   A wider test would need other question types and independent annotation.
 
 ## What should I be able to explain to my professor?

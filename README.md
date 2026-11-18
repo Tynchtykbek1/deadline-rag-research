@@ -28,8 +28,9 @@ python scripts/progressive_answer_poc.py --output .cache/audit-runs/extractor-de
 
 The verifier reads the tracked processed data and test100 checkpoints, rebuilds
 the benchmark in a temporary directory, checks both frozen selections and
-recomputes the retrieval table. The optional flag repeats BM25 and hierarchical
-ranking for the fixed 100 queries. Saved p95 values refer to the original host.
+recomputes the held-out retrieval table from saved rankings. The optional flag
+repeats BM25 and hierarchical ranking for the fixed 100 queries. Saved p95
+values refer to the original host.
 The rebuild's processed-input digest may differ on LF and CRLF checkouts. The
 five benchmark output digests are the reproducibility check.
 
@@ -74,14 +75,18 @@ and the experiment runner's publication timer have different boundaries.
 All five methods have saved results on the same 100 held-out queries. The
 cross-encoder reached Recall@1 of 0.84 with 8.54 s saved p95 retrieval latency.
 Hierarchical BM25 had Recall@1 of 0.35 and 17.8 ms p95, versus 0.40 and 7.8 ms
-for flat BM25. Cold trials published evidence in time in 8 of 12 cases. All 24
-warm timed trials published sources after their deadline. Neither set of timed
+for flat BM25. The original cold records confirm 8 of 12 on-time evidence publications.
+All 24 warm timed trials published sources after their deadline. Neither set of timed
 trials produced a completed generated answer. The three-question study used a
 separate 120-second budget and recorded two structurally accepted answers and
 one abstention.
 
 The historical runner is retained to document the frozen protocol. Full
 inference replay requires the original byte-matched source, model and dependency
-environment. It also requires historical inputs absent from this checkout for
-report consolidation. Use the offline verifier above for this snapshot. The
-archived HTML and CSVs under `results/` preserve the original exports.
+environment. Historical report consolidation also requires original inputs
+absent from this checkout. Use the offline verifier above for this snapshot. Submit
+the [current Markdown report](docs/internship_report.md) or a fresh export.
+The archived HTML contains older status wording. The
+[submission verification](docs/repository_audit.md#submission-verification) lists
+the 33 recovered source files, the companion evidence archive and the Windows
+hash-check procedure.
