@@ -1,6 +1,6 @@
 """Answer-latency and answer-quality experiment (professor's 10-second target and Task 6).
 
-Two conditions run on the same dev queries, alternating per query, with a warm model:
+Two conditions run on the same dev queries, one block per condition, each after a warm-up:
 - baseline: BM25 documents, cut document prefixes (up to 3,000 chars), 384 output tokens,
   2 CPU threads. These are the settings of the earlier deadline experiments.
 - fast: BM25 passages (100 words), top 3 passages (about 1,300 chars), 160 output tokens,
@@ -155,28 +155,28 @@ def main():
         clients[name] = client
     think_off = args.model.lower().startswith('qwen3')
 
-    # Warm-up: load the model once per thread setting so load time is not counted as answer time.
-    for name, client in clients.items():
-        warm = OllamaLocal(model=args.model, read_timeout=300, num_predict=1)
-        warm.options['num_thread'] = client.options['num_thread']
-        ask(warm, 'Say OK.', None, think_off)
-
+    # Conditions run in blocks, not alternating: a different num_thread makes Ollama reload the
+    # model, and that reload must not be counted as answer time. Each block starts with a warm-up.
     rows = []
-    for i, q in enumerate(queries, 1):
-        for name in (args.conditions if i % 2 else list(reversed(args.conditions))):
-            row = run_one(name, q, retrievers[name], clients[name], think_off, by_id)
+    for name in args.conditions:
+        client = clients[name]
+        warm = OllamaLocal(model=args.model, read_timeout=300, num_predict=1)
+        warm.options = {**client.options, 'num_predict': 1}
+        ask(warm, 'Say OK.', None, think_off)
+        for i, q in enumerate(queries, 1):
+            row = run_one(name, q, retrievers[name], client, think_off, by_id)
             reference = by_id[next(iter(relevant[q['id']]))]['text']
             answer = re.sub(r'\[S\d+\]', '', row.get('answer') or '')
             labels = {e['label']: e['text'] for e in row['evidence']}
-            row.update(token_f1=token_f1(answer, reference) if answer.strip() and row['status'] == 'completed' else 0.0,
-                       rouge_l=rouge_l(answer, reference) if answer.strip() and row['status'] == 'completed' else 0.0,
-                       cited_relevant_doc=any(by_id_label in relevant[q['id']] for by_id_label in
-                                              {e['doc_id'] for e in row['evidence']
-                                               if any(e['label'] in c['sources'] for c in row['claims'])}),
+            scored = row['status'] == 'completed' and answer.strip()
+            cited = {e['doc_id'] for e in row['evidence'] if any(e['label'] in c['sources'] for c in row['claims'])}
+            row.update(token_f1=token_f1(answer, reference) if scored else 0.0,
+                       rouge_l=rouge_l(answer, reference) if scored else 0.0,
+                       cited_relevant_doc=bool(cited & relevant[q['id']]),
                        relevant_in_evidence=any(e['doc_id'] in relevant[q['id']] for e in row['evidence']),
                        **citation_support(row['claims'], labels), reference=reference)
             rows.append(row)
-            print(f"{i}/{len(queries)} {name}: {row['status']} {row['end_to_end_ms']/1000:.1f}s", flush=True)
+            print(f"{name} {i}/{len(queries)}: {row['status']} {row['end_to_end_ms']/1000:.1f}s", flush=True)
             (output / 'answers.jsonl').write_text('\n'.join(json.dumps(r) for r in rows) + '\n', encoding='utf-8')
 
     summary = []
@@ -212,7 +212,7 @@ def main():
                              r['reference'][:700], '', '', ''])
     (output / 'protocol.json').write_text(json.dumps({
         'model': args.model, 'queries': [q['id'] for q in queries], 'sample': 'random.Random(2026).sample(dev, n)',
-        'conditions': args.conditions, 'threads_fast': args.threads, 'host': platform.platform(),
+        'conditions': args.conditions, 'order': 'blocked by condition, warm-up before each block', 'threads_fast': args.threads, 'host': platform.platform(),
         'cpu_count_logical': os.cpu_count(), 'warm_model': True, 'cancellation': 'none, answers run to completion',
         'quality': 'token F1 / ROUGE-L vs reference; lexical citation support threshold 0.6; manual labels pending'},
         indent=2), encoding='utf-8')
