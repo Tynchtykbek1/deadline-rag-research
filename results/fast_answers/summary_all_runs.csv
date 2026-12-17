@@ -1,0 +1,6 @@
+run,condition,model,queries,num_thread,num_predict,completed_answers,insufficient_evidence,failed,within_10s,mean_s,median_s,max_s,mean_context_chars,mean_token_f1_answered,mean_rouge_l_answered,cited_relevant_doc,relevant_in_evidence,claims_lexically_supported
+blocked,baseline,qwen2.5-coder:3b,20,2,384,16,4,0,0,29.24,27.39,48.76,2203.3,0.348,0.311,12,16,36/39
+blocked,fast,qwen2.5-coder:3b,20,4,160,14,3,3,1,21.68,22.00,33.09,1232.65,0.384,0.340,7,13,29/38
+blocked,fast,qwen2.5:1.5b,20,4,160,11,1,8,2,15.04,14.81,25.35,1232.65,0.354,0.324,2,13,9/18
+alternating_reloads,baseline,qwen2.5-coder:3b,20,2,384,16,4,0,0,61.38,61.12,97.17,2203.3,0.356,0.311,12,16,35/38
+alternating_reloads,fast,qwen2.5-coder:3b,20,4,160,15,3,2,1,31.22,31.99,52.54,1232.65,0.355,0.311,8,13,32/41
