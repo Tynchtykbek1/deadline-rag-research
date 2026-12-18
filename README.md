@@ -3,15 +3,13 @@
 This UniME internship project studies how much useful, source-supported output a
 local RAG pipeline can deliver within a time budget. It compares five retrieval
 methods on a topic-disjoint MedQuAD benchmark and measures evidence, generated
-answers and publication time in separate experiments. The software includes a
-Python research CLI and a Streamlit testbed. Its medical data is used for
-retrieval and evidence experiments.
+answers and publication time in separate experiments. The software is a
+Python research CLI. Its medical data is used for retrieval and evidence experiments.
 
 - [Technical report, December 2026 (start here)](docs/technical_report.md)
 - [Internship report, detailed audit version (November)](docs/internship_report.md)
 - [Repository audit and research integrity review](docs/repository_audit.md)
 - [Plain-English guide for the oral defense](docs/project_explained_simply.md)
-- [Dashboard setup and usage](docs/ui_guide.md)
 
 ## Run without models
 
