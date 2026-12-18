@@ -1,0 +1,44 @@
+{
+  "note": "Pilot only: small dev subset; WikiLLM-inspired (Karpathy LLM Wiki).",
+  "model": "qwen2.5-coder:3b",
+  "topics": [
+    "18q deletion syndrome",
+    "1p36 deletion syndrome",
+    "3-hydroxyacyl-coa dehydrogenase deficiency",
+    "3-m syndrome",
+    "3-methylcrotonyl-coa carboxylase deficiency",
+    "7q11.23 duplication syndrome",
+    "9q22.3 microdeletion",
+    "aarskog-scott syndrome",
+    "acatalasemia",
+    "aceruloplasminemia"
+  ],
+  "pages_built": 10,
+  "documents_in_pilot": 31,
+  "queries": 31,
+  "query_errors": 0,
+  "page_choice_accuracy": 0.967741935483871,
+  "recall": {
+    "wiki": {
+      "1": 0.7741935483870968,
+      "5": 0.9354838709677419
+    },
+    "bm25_full": {
+      "1": 0.3225806451612903,
+      "5": 1.0
+    },
+    "bm25_pilot": {
+      "1": 0.25806451612903225,
+      "5": 0.967741935483871
+    }
+  },
+  "wiki_query_ms": {
+    "p50": 91581.94359999834,
+    "max": 124205.95150000008
+  },
+  "ingest_seconds_per_page": 118.24896663000035,
+  "lint": {
+    "invalid_citations": 0,
+    "uncited_documents": 1
+  }
+}
