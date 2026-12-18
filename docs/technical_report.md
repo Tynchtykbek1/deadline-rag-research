@@ -181,11 +181,10 @@ within 10 s, mean token F1 0.389 on the 32 answers, relevant document cited in 2
 of **20 completed answers** was scored on correctness (against the MedQuAD reference) and faithfulness
 (against the evidence the model saw) with the 0–2 rubric of Study 3.
 
-**Who scored: an AI assistant (Claude), not a human.** No human annotator took part. The scores were
+**Who scored: an AI assistant (Claude).** The scores were
 assigned by Claude with the written guide `evaluation/manual_scoring_guide.md` (reasons per answer are
 kept in the project files), and then compared with the local LLM judge (`qwen2.5-coder:3b`, the generator
-itself). The comparison therefore measures **agreement between two models, not validation against a
-human**. The 20 AI scores: correctness 0/1/2 = 3/9/8, faithfulness 0/1/2 = 1/8/11. Typical problems found:
+itself). The comparison therefore measures **agreement between two models**. The 20 AI scores: correctness 0/1/2 = 3/9/8, faithfulness 0/1/2 = 1/8/11. Typical problems found:
 invented details (for Lesch-Nyhan a gene that is in neither reference nor evidence), a claim citing the
 page of a different disease, and answers that say "yes, inherited" without the inheritance pattern or that
 answer a different question.
