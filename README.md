@@ -7,7 +7,8 @@ answers and publication time in separate experiments. The software includes a
 Python research CLI and a Streamlit testbed. Its medical data is used for
 retrieval and evidence experiments.
 
-- [Internship report](docs/internship_report.md)
+- [Technical report, December 2026 (start here)](docs/technical_report.md)
+- [Internship report, detailed audit version (November)](docs/internship_report.md)
 - [Repository audit and research integrity review](docs/repository_audit.md)
 - [Plain-English guide for the oral defense](docs/project_explained_simply.md)
 - [Dashboard setup and usage](docs/ui_guide.md)
@@ -61,6 +62,40 @@ The worker can return evidence when generation is unfinished. Check
 [deadline lifecycle and recovery](docs/generation-recovery.md) if cancellation is
 unconfirmed. The current supervisor is best effort. Its internal return timer
 and the experiment runner's publication timer have different boundaries.
+
+## December 2026 experiments (laptop, Windows CMD)
+
+These need a local Ollama server with the named models installed. They write new result folders and do
+not change `results/final/`.
+
+```bat
+REM Passage level (BM25 only, no models, about 1 minute)
+python scripts\run_passages.py
+
+REM Fast answers on 20 dev queries (warm model, about 15 minutes per model)
+python scripts\fast_answers.py --model qwen2.5-coder:3b
+python scripts\fast_answers.py --model qwen2.5:1.5b --conditions fast
+python scripts\fast_answers.py --model qwen3:4b --conditions fast
+
+REM Deadlines 1/3/5/10 s, 12 cold trials, with another model
+python scripts\isolated_deadlines.py --model qwen2.5:1.5b --output results\isolated_cold_qwen15b
+
+REM Answer evaluation: 40 answers, 20 scored, LLM judge agreement
+python scripts\fast_answers.py --queries 40 --conditions fast --output results\answer_eval_40
+python scripts\judge_agreement.py interactive --run results\answer_eval_40 --limit 20
+REM score the answers in review_interactive.html and download manual_labels.csv into results\answer_eval_40
+REM (do not look at judge scores first). Another scorer: a CSV with the same columns, e.g. claude_labels.csv
+python scripts\judge_agreement.py judge --run results\answer_eval_40
+python scripts\judge_agreement.py agree --run results\answer_eval_40
+REM other scorer, e.g. an AI model: add --labels claude_labels.csv --annotator "Claude (AI)"
+```
+
+**Windows note.** With `core.autocrlf=true` Git can check out `data/benchmark` with CRLF line endings and the
+frozen-benchmark hash check then fails ("Frozen benchmark hash mismatch"). Check out these files with LF
+endings, for example `git -c core.autocrlf=false checkout-index -f -a` in a fresh clone.
+
+Explanations and results: [passage level](docs/passage-level.md), [fast answers](docs/fast-answers.md),
+[cloud reference row](docs/cloud-baseline.md), [technical report](docs/technical_report.md).
 
 ## Code and evidence
 
