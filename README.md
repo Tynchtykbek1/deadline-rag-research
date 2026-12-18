@@ -80,11 +80,11 @@ python scripts\fast_answers.py --model qwen3:4b --conditions fast
 REM Deadlines 1/3/5/10 s, 12 cold trials, with another model
 python scripts\isolated_deadlines.py --model qwen2.5:1.5b --output results\isolated_cold_qwen15b
 
-REM Answer evaluation: 40 answers, manual scores, LLM judge agreement
+REM Answer evaluation: 40 answers, 20 scored, LLM judge agreement
 python scripts\fast_answers.py --queries 40 --conditions fast --output results\answer_eval_40
-python scripts\judge_agreement.py sheet --run results\answer_eval_40
-REM fill results\answer_eval_40\manual_labels.csv using review.html
-python scripts\judge_agreement.py judge --run results\answer_eval_40
+python scripts\judge_agreement.py interactive --run results\answer_eval_40 --limit 20
+REM score the answers in review_interactive.html and download manual_labels.csv into results\answer_eval_40
+REM (do not look at judge scores first). Another scorer: a CSV with the same columns, e.g. claude_labels.csv
 python scripts\judge_agreement.py agree --run results\answer_eval_40
 REM other scorer, e.g. an AI model: add --labels claude_labels.csv --annotator "Claude (AI)"
 ```
