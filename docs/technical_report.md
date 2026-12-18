@@ -171,17 +171,41 @@ satisfaction, time to first evidence.
 2. LLM judge (`final_eval.py`, Study 3): 0–2 scores for correctness, completeness, faithfulness and
    citation support. On 2 answers it gave 2/2 everywhere but made factual mistakes about the citations
    (`results/final/answer_review.md`), and it is the same model as the generator;
-3. manual review plus judge agreement (`scripts/judge_agreement.py`, December): the student scores
-   correctness and faithfulness 0–2 for 40 dev answers; the LLM judge scores the same answers; we report
-   exact agreement, weighted Cohen's kappa, and how token F1 relates to the manual score.
+3. scoring plus judge agreement (`scripts/judge_agreement.py`, December): 20 dev answers are scored 0–2 for
+   correctness and faithfulness by one annotator (here an AI assistant, see below); the LLM judge scores the
+   same answers; we report exact agreement, weighted Cohen's kappa, and how token F1 relates to the score.
 
-**Generation for method 3 is done; scoring is PENDING.** On 18 December 2026 the 3B model answered 40 dev
-queries in the fast setting: 32 completed answers, 5 `insufficient_evidence`, 3 cut by the token limit;
-mean 23.5 s per answer, 2 of 40 within 10 s, mean token F1 0.389 on the 32 answers, relevant document
-cited in 24 of them. Manual scores and judge agreement will be added after the student's review.
+**Result of method 3 (18 December 2026).** The 3B model answered 40 dev queries in the fast setting: 32
+completed answers, 5 `insufficient_evidence`, 3 cut by the token limit; mean 23.5 s per answer, 2 of 40
+within 10 s, mean token F1 0.389 on the 32 answers, relevant document cited in 24 of them. A seeded sample
+of **20 completed answers** was scored on correctness (against the MedQuAD reference) and faithfulness
+(against the evidence the model saw) with the 0–2 rubric of Study 3.
 
-**Limitations.** One non-expert annotator who compares the answer with the MedQuAD reference text; the
-judge is from the same model family. This measures agreement, not medical truth.
+**Who scored: an AI assistant (Claude), not a human.** No human annotator took part. The scores were
+assigned by Claude with the written guide `evaluation/manual_scoring_guide.md` (reasons per answer are
+kept in the project files), and then compared with the local LLM judge (`qwen2.5-coder:3b`, the generator
+itself). The comparison therefore measures **agreement between two models, not validation against a
+human**. The 20 AI scores: correctness 0/1/2 = 3/9/8, faithfulness 0/1/2 = 1/8/11. Typical problems found:
+invented details (for Lesch-Nyhan a gene that is in neither reference nor evidence), a claim citing the
+page of a different disease, and answers that say "yes, inherited" without the inheritance pattern or that
+answer a different question.
+
+| 20 answers | Correctness | Faithfulness |
+|---|---:|---:|
+| Exact agreement, Claude vs local judge | 0.45 | 0.45 |
+| Within one point | 0.85 | 0.95 |
+| Weighted Cohen's kappa | 0.02 | −0.17 |
+| Mean score: Claude / local judge | 1.25 / 1.95 | 1.50 / 1.90 |
+
+The local judge is lenient: it gave 2 to 19 of 20 answers for correctness and never gave 0, while Claude gave
+0 to three answers. Agreement beyond chance is therefore about zero (kappa 0.02 and −0.17), and the high
+"within one point" values only reflect that the judge almost always scores high. **The same-model judge is
+not reliable for answer quality in this setup.** The automatic token F1 follows the Claude correctness score
+much better (Spearman 0.73; mean F1 0.18, 0.24 and 0.56 for scores 0, 1 and 2), but it is a lexical proxy
+and 20 answers are a small sample.
+
+**Limitations.** Only 20 answers; one annotator, who is an AI model; the judge is from the same model
+family as the generator; scores follow the MedQuAD reference text and are not a medical judgement. An independent human review is future work (Section 7).
 
 ## 7. Conclusions and future work
 
@@ -190,9 +214,10 @@ judge is from the same model family. This measures agreement, not medical truth.
 - Reranking gives the best retrieval (Recall@1 0.84) at seconds of extra latency; BM25 is the best fast
   first stage.
 - Topic hierarchies did not help on MedQuAD GHR; passages mainly help by shortening the prompt.
-- Answer quality is the weakest-measured part of the project.
+- Answer quality is the weakest-measured part of the project. The same-model judge agrees with an independent
+  scorer no better than chance (kappa ≈ 0) and is too lenient, so its scores should not be trusted.
 
-**Future work (thesis, not done):** independent human evaluation with more annotators; a judge from a
+**Future work (thesis, not done):** independent blinded human evaluation with more annotators (the scores here come from an AI assistant); a judge from a
 different model family; GPU or streaming to reach the 10 s target; progressive retrieval that improves the
 answer over time; a WikiLLM-inspired structured-knowledge system compared with flat and hierarchical RAG
 (the reference and architecture are to be agreed with the supervisor; a small pilot exists in a separate

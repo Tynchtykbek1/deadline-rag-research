@@ -86,6 +86,7 @@ python scripts\judge_agreement.py sheet --run results\answer_eval_40
 REM fill results\answer_eval_40\manual_labels.csv using review.html
 python scripts\judge_agreement.py judge --run results\answer_eval_40
 python scripts\judge_agreement.py agree --run results\answer_eval_40
+REM other scorer, e.g. an AI model: add --labels claude_labels.csv --annotator "Claude (AI)"
 ```
 
 **Windows note.** With `core.autocrlf=true` Git can check out `data/benchmark` with CRLF line endings and the
