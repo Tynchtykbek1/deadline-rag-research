@@ -73,6 +73,21 @@ class JudgeAgreementTests(unittest.TestCase):
             page = (run / 'review.html').read_text(encoding='utf-8')
             self.assertEqual(page.count('<section>'), 3)
 
+    def test_interactive_selection_limits_all_steps(self):
+        with test_temp() as temp:
+            run = self.run_folder(temp)
+            rows = [json.loads(l) for l in (run / 'answers.jsonl').read_text().splitlines()]
+            rows[0]['answer'] = 'x </script><b>y'
+            (run / 'answers.jsonl').write_text('\n'.join(json.dumps(r) for r in rows) + '\n')
+            with patch('builtins.print'):
+                ja.write_interactive(run, 'fast', 2)
+            chosen = json.loads((run / 'selection.json').read_text())['ids']
+            self.assertEqual(len(chosen), 2)
+            self.assertEqual([r['query_id'] for r in ja.read_answers(run, 'fast')], chosen)
+            page = (run / 'review_interactive.html').read_text()
+            self.assertNotIn('__DATA__', page)
+            self.assertEqual(page.count('</script>'), 1)  # answer text cannot close the script tag
+
     def test_judge_prompt_keeps_reference_out_of_instructions(self):
         prompt = ja.judge_prompt(answer('q1', .1))
         self.assertIn('DATA_JSON', prompt)

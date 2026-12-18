@@ -2,6 +2,9 @@
 
 Works on one output folder of scripts/fast_answers.py (answers.jsonl + manual_labels.csv).
 Three steps:
+  interactive  one-answer-at-a-time page (review_interactive.html) with 0/1/2 buttons, keyboard keys,
+         highlighting and a CSV download. --limit N keeps a seeded sample of N completed answers and saves
+         it in selection.json; sheet, judge and agree then use only these answers.
   sheet  writes review.html: question, answer, reference and evidence of each answer, so the
          student can fill correctness/faithfulness 0-2 in manual_labels.csv.
   judge  asks a local Ollama model to score the same answers with the RUBRIC of final_eval.py
@@ -16,6 +19,7 @@ import csv
 import html
 import json
 from pathlib import Path
+import random
 import time
 
 from final_eval import RUBRIC, judge_schema, validate_judge
@@ -24,9 +28,30 @@ from local_rag import OllamaLocal
 DIMENSIONS = ('correctness', 'faithfulness')  # the two dimensions the student scores
 
 
-def read_answers(run, condition):
+def read_answers(run, condition, use_selection=True):
     rows = [json.loads(line) for line in (run / 'answers.jsonl').read_text(encoding='utf-8').splitlines() if line.strip()]
-    return [r for r in rows if r['condition'] == condition and r['status'] == 'completed' and (r.get('answer') or '').strip()]
+    rows = [r for r in rows if r['condition'] == condition and r['status'] == 'completed' and (r.get('answer') or '').strip()]
+    chosen = run / 'selection.json'
+    if use_selection and chosen.exists():
+        ids = set(json.loads(chosen.read_text(encoding='utf-8'))['ids'])
+        rows = [r for r in rows if r['query_id'] in ids]
+    return rows
+
+
+def write_interactive(run, condition, limit, seed=2026):
+    rows = read_answers(run, condition, use_selection=False)
+    if limit and limit < len(rows):
+        rows = sorted(random.Random(seed).sample(rows, limit), key=lambda r: r['query_id'])
+    (run / 'selection.json').write_text(json.dumps({'seed': seed, 'limit': limit, 'condition': condition,
+                                                   'ids': [r['query_id'] for r in rows]}, indent=2), encoding='utf-8')
+    data = {'run': run.name, 'condition': condition,
+            'rows': [{'id': r['query_id'], 'question': r['question'], 'answer': r['answer'],
+                      'reference': r['reference'], 'evidence': [{'label': e['label'], 'text': e['text']} for e in r['evidence']]}
+                     for r in rows]}
+    payload = json.dumps(data).replace('</', '<\\/')
+    template = (Path(__file__).with_name('review_page.html')).read_text(encoding='utf-8')
+    (run / 'review_interactive.html').write_text(template.replace('__DATA__', payload), encoding='utf-8')
+    print(f'review_interactive.html: {len(rows)} answers; selection.json written')
 
 
 def judge_file(run, model):
@@ -178,12 +203,15 @@ def agreement(run, condition, model):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('step', choices=['sheet', 'judge', 'agree'])
+    parser.add_argument('step', choices=['interactive', 'sheet', 'judge', 'agree'])
+    parser.add_argument('--limit', type=int, default=0, help='interactive: keep a seeded sample of N answers')
     parser.add_argument('--run', type=Path, required=True, help='output folder of fast_answers.py with answers.jsonl')
     parser.add_argument('--condition', default='fast', choices=['baseline', 'fast'])
     parser.add_argument('--judge-model', default='qwen2.5-coder:3b')
     args = parser.parse_args()
-    if args.step == 'sheet':
+    if args.step == 'interactive':
+        write_interactive(args.run, args.condition, args.limit)
+    elif args.step == 'sheet':
         write_sheet(args.run, args.condition)
     elif args.step == 'judge':
         run_judge(args.run, args.condition, args.judge_model)
