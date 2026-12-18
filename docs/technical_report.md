@@ -199,12 +199,12 @@ answer a different question.
 The local judge is lenient: it gave 2 to 19 of 20 answers for correctness and never gave 0, while Claude gave
 0 to three answers. Agreement beyond chance is therefore about zero (kappa 0.02 and −0.17), and the high
 "within one point" values only reflect that the judge almost always scores high. **The same-model judge is
-not reliable for answer quality in this setup.** The automatic token F1 follows the Claude correctness score
+not reliable for answer quality in this setup.** Some of its written explanations describe content of the reference answer that the answer itself did not contain (for example it credited an answer for the autosomal dominant pattern that the answer never stated). The automatic token F1 follows the Claude correctness score
 much better (Spearman 0.73; mean F1 0.18, 0.24 and 0.56 for scores 0, 1 and 2), but it is a lexical proxy
 and 20 answers are a small sample.
 
 **Limitations.** Only 20 answers; one annotator, who is an AI model; the judge is from the same model
-family as the generator; scores follow the MedQuAD reference text and are not a medical judgement. An independent human review is future work (Section 7).
+family as the generator; scores follow the MedQuAD reference text and are not a medical judgement. An independent human review is future work (Section 7). The small result files of these runs are in `results/december_2026/`.
 
 ## 7. Conclusions and future work
 

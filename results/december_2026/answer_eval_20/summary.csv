@@ -1,0 +1,2 @@
+condition,model,queries,num_thread,num_predict,completed_answers,insufficient_evidence,failed,within_10s,mean_s,median_s,max_s,mean_context_chars,mean_token_f1_answered,mean_rouge_l_answered,cited_relevant_doc,relevant_in_evidence,claims_lexically_supported
+fast,qwen2.5-coder:3b,40,4,160,32,5,3,2,23.524073627500183,25.104306699999142,37.47648180000033,1193.025,0.3893216726924439,0.33984247428906617,24,30,62/80

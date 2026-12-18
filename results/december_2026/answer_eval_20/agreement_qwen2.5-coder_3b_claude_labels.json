@@ -1,0 +1,12 @@
+{
+  "condition": "fast",
+  "judge_model": "qwen2.5-coder:3b",
+  "annotator": "Claude (AI)",
+  "labels_file": "claude_labels.csv",
+  "answers_completed": 20,
+  "judge_scored": 20,
+  "caveat": "one annotator; judge from the same model family; the annotator is an AI model, so this is agreement between two models, not validation against a human",
+  "correctness": {"n": 20, "exact_agreement": 0.45, "within_one": 0.85, "weighted_kappa": 0.024390243902439046, "manual_mean": 1.25, "judge_mean": 1.95, "confusion_rows_manual_cols_judge": [[0,0,3],[0,1,8],[0,0,8]]},
+  "faithfulness": {"n": 20, "exact_agreement": 0.45, "within_one": 0.95, "weighted_kappa": -0.16666666666666674, "manual_mean": 1.5, "judge_mean": 1.9, "confusion_rows_manual_cols_judge": [[0,0,1],[0,0,8],[0,2,9]]},
+  "token_f1_vs_manual_correctness": {"n": 20, "spearman": 0.7285640834441954, "mean_f1_by_score": {"0": 0.17766792766792763, "1": 0.24356469825097873, "2": 0.5614149985388962}}
+}
