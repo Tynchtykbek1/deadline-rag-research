@@ -50,6 +50,36 @@ class WikiPilotTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 pilot.run(FakeModel(), out, topic_count=2)
 
+    def test_quarantine_stops_run_and_resume_finishes_it(self):
+        class Breaks(FakeModel):
+            calls = 0
+
+            def request(self, path, body, end=None):
+                Breaks.calls += 1
+                if Breaks.calls == 4:  # 2 pages, 1 page choice, then the section ranking is blocked
+                    raise RuntimeError('Prior cancellation not acknowledged; generation quarantined: x')
+                return super().request(path, body, end)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'run'
+            with self.assertRaises(pilot.Quarantined):
+                pilot.run(Breaks(), out, topic_count=2)
+            # the two pages were saved; the blocked query was not recorded as an error
+            self.assertEqual(len(list((out / 'wiki/pages').glob('*.json'))), 2)
+            self.assertEqual(pilot.read_rows(out / 'per_query.jsonl'), [])
+            report = pilot.run(FakeModel(), out, topic_count=2, resume=True)
+            self.assertEqual(report['pages_built'], 2)
+            self.assertEqual(report['query_errors'], 0)
+            self.assertEqual(report['recall']['wiki']['5'], 1.0)
+
+    def test_incomplete_generation_reports_done_reason(self):
+        class Cut(FakeModel):
+            def request(self, path, body, end=None):
+                return {'done': True, 'done_reason': 'length', 'response': '{"summ'}
+
+        with self.assertRaisesRegex(ValueError, "done_reason='length'"):
+            pilot.ask_json(Cut(), 'p', {}, 1)
+
 
 if __name__ == '__main__':
     unittest.main()
