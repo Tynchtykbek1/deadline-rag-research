@@ -88,6 +88,10 @@ python scripts\judge_agreement.py judge --run results\answer_eval_40
 python scripts\judge_agreement.py agree --run results\answer_eval_40
 ```
 
+**Windows note.** With `core.autocrlf=true` Git can check out `data/benchmark` with CRLF line endings and the
+frozen-benchmark hash check then fails ("Frozen benchmark hash mismatch"). Check out these files with LF
+endings, for example `git -c core.autocrlf=false checkout-index -f -a` in a fresh clone.
+
 Explanations and results: [passage level](docs/passage-level.md), [fast answers](docs/fast-answers.md),
 [cloud reference row](docs/cloud-baseline.md), [technical report](docs/technical_report.md).
 

@@ -118,7 +118,12 @@ Ollama server. Since December it accepts `--model`.
 - the answer file was published on time in **8 / 12** trials (maximum overshoot 67 ms);
 - **0 / 12** complete generated answers within the deadline.
 
-**Second model:** `qwen2.5:1.5b` with the same protocol — **PENDING (run planned 18 December 2026).**
+**Second model, `qwen2.5:1.5b`, same protocol** (run 18 December 2026, laptop on AC power, Ollama 0.40.14,
+12 cold trials in 259 s): **0 / 12** complete answers. All 12 trials ended with `outcome = timeout` and
+published evidence only; publication overshoot 0–34 ms; first evidence after 53–103 ms. The cold start of
+the 1.5B server alone (readiness) took 12.8–22.0 s (median 13.1 s), longer than every deadline, so a
+smaller model does not solve the problem. A first attempt of this run overlapped with an Ollama shutdown
+and is not used.
 
 ### 5.2 Fast answers: can a full answer fit in 10 seconds?
 
@@ -133,7 +138,7 @@ Ollama server. Since December it accepts `--model`.
 | qwen2.5-coder:3b baseline | 16 (+4 insufficient) | 0 / 20 | 29.2 s | 0.348 | 12 |
 | qwen2.5-coder:3b fast | 14 (+3 insufficient, 3 cut) | 1 / 20 | 21.7 s | 0.384 | 7 |
 | qwen2.5:1.5b fast | 11 (+1 insufficient, 8 cut) | 2 / 20 | 15.0 s | 0.354 | 2 |
-| qwen3:4b fast | PENDING | PENDING | PENDING | PENDING | PENDING |
+| qwen3:4b fast | 13 (+3 insufficient, 4 cut) | 0 / 20 | 33.7 s | 0.419 | 9 |
 
 **Interpretation.** The 10-second target is **not reached** on this CPU. The 3B model generates about
 8 tokens/s, and reading the prompt alone takes 6–13 s. Faster settings save about a quarter of the time;
@@ -149,8 +154,11 @@ service returns the *latest* valid snapshot, not a quality-ranked *best* one. Be
 All experiments use `qwen2.5-coder:3b` (1.93 GB weights). The reason was practical: it was installed and
 fits in RAM without a GPU. Changing the model in the middle would break comparability. The professor
 suggested Qwen3:4b (4.0 B parameters, 2.5 GB, general instruction model with a thinking mode that we turn
-off). On CPU it is expected to be slower, so it cannot reach 10 s either. Measured result: **PENDING**
-(row above).
+off). On CPU it is expected to be slower, so it cannot reach 10 s either. Measured
+result (18 December 2026, same 20 dev queries and fast settings): mean **33.7 s** per answer (0 of 20 within
+10 s, 4 answers cut by the 160-token limit), token F1 0.419 and the relevant document cited in 9 answers,
+against 21.7 s, 0.384 and 7 for the 3B model. So Qwen3:4b is about 55% slower and slightly better on these
+automatic proxies; with 20 queries and one run each this difference is a hint, not a proof.
 
 ## 6. Evaluation (Task 6)
 
@@ -167,7 +175,10 @@ satisfaction, time to first evidence.
    correctness and faithfulness 0–2 for 40 dev answers; the LLM judge scores the same answers; we report
    exact agreement, weighted Cohen's kappa, and how token F1 relates to the manual score.
 
-**Result of method 3: PENDING (run planned 18 December 2026).**
+**Generation for method 3 is done; scoring is PENDING.** On 18 December 2026 the 3B model answered 40 dev
+queries in the fast setting: 32 completed answers, 5 `insufficient_evidence`, 3 cut by the token limit;
+mean 23.5 s per answer, 2 of 40 within 10 s, mean token F1 0.389 on the 32 answers, relevant document
+cited in 24 of them. Manual scores and judge agreement will be added after the student's review.
 
 **Limitations.** One non-expert annotator who compares the answer with the MedQuAD reference text; the
 judge is from the same model family. This measures agreement, not medical truth.
