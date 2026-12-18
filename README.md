@@ -85,6 +85,7 @@ python scripts\fast_answers.py --queries 40 --conditions fast --output results\a
 python scripts\judge_agreement.py interactive --run results\answer_eval_40 --limit 20
 REM score the answers in review_interactive.html and download manual_labels.csv into results\answer_eval_40
 REM (do not look at judge scores first). Another scorer: a CSV with the same columns, e.g. claude_labels.csv
+python scripts\judge_agreement.py judge --run results\answer_eval_40
 python scripts\judge_agreement.py agree --run results\answer_eval_40
 REM other scorer, e.g. an AI model: add --labels claude_labels.csv --annotator "Claude (AI)"
 ```
