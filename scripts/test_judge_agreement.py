@@ -55,7 +55,19 @@ class JudgeAgreementTests(unittest.TestCase):
             self.assertEqual(report['faithfulness']['exact_agreement'], 1.0)
             self.assertEqual(report['token_f1_vs_manual_correctness']['n'], 3)
             self.assertAlmostEqual(report['token_f1_vs_manual_correctness']['spearman'], 1.0)
-            self.assertTrue((run / 'agreement_m_1.json').exists())
+            self.assertTrue((run / 'agreement_m_1_manual_labels.json').exists())
+            self.assertEqual(report['annotator'], 'human')
+
+    def test_ai_annotator_is_reported_as_such(self):
+        with test_temp() as temp:
+            run = self.run_folder(temp)
+            (run / 'claude_labels.csv').write_text((run / 'manual_labels.csv').read_text(encoding='utf-8'), encoding='utf-8')
+            ja.judge_file(run, 'm:1').write_text(json.dumps({'query_id': 'q1', 'scores': scores(0, 1)}) + '\n')
+            with patch('builtins.print'):
+                report = ja.agreement(run, 'fast', 'm:1', 'claude_labels.csv', 'Claude (AI)')
+            self.assertEqual(report['annotator'], 'Claude (AI)')
+            self.assertIn('two models', report['caveat'])
+            self.assertTrue((run / 'agreement_m_1_claude_labels.json').exists())
 
     def test_invalid_manual_score_is_rejected(self):
         with test_temp() as temp:

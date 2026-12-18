@@ -152,9 +152,9 @@ def spearman(x, y):
     return None if not sx or not sy else cov / (sx * sy)
 
 
-def read_manual(run, condition):
+def read_manual(run, condition, labels='manual_labels.csv'):
     manual = {}
-    with (run / 'manual_labels.csv').open(encoding='utf-8-sig', newline='') as f:
+    with (run / labels).open(encoding='utf-8-sig', newline='') as f:
         for row in csv.DictReader(f):
             if row['condition'] != condition:
                 continue
@@ -169,16 +169,17 @@ def read_manual(run, condition):
     return manual
 
 
-def agreement(run, condition, model):
-    manual = read_manual(run, condition)
+def agreement(run, condition, model, labels='manual_labels.csv', annotator='human'):
+    manual = read_manual(run, condition, labels)
     judged = {}
     for line in judge_file(run, model).read_text(encoding='utf-8').splitlines():
         record = json.loads(line) if line.strip() else {}
         if 'scores' in record:
             judged[record['query_id']] = {d: record['scores'][d]['score'] for d in DIMENSIONS}
     answers = {r['query_id']: r for r in read_answers(run, condition)}
-    report = {'condition': condition, 'judge_model': model, 'answers_completed': len(answers),
-              'judge_scored': len(judged), 'caveat': 'one non-expert annotator; judge from the same model family'}
+    report = {'condition': condition, 'judge_model': model, 'annotator': annotator, 'labels_file': labels, 'answers_completed': len(answers),
+              'judge_scored': len(judged), 'caveat': 'one annotator; judge from the same model family'
+              + ('; the annotator is an AI model, so this is agreement between two models, not validation against a human' if annotator != 'human' else '; the annotator is a non-expert')}
     for d in DIMENSIONS:
         pairs = [(manual[q][d], judged[q][d]) for q in answers if d in manual.get(q, {}) and q in judged]
         matrix = [[sum(1 for a, b in pairs if (a, b) == (i, j)) for j in range(3)] for i in range(3)]
@@ -196,7 +197,7 @@ def agreement(run, condition, model):
         'n': len(labelled), 'spearman': spearman(f1, correct),
         'mean_f1_by_score': {s: (sum(v for v, c in zip(f1, correct) if c == s) / correct.count(s)) if s in correct else None
                              for s in (0, 1, 2)}}
-    (run / f"agreement_{judge_file(run, model).stem[6:]}.json").write_text(json.dumps(report, indent=2), encoding='utf-8')
+    (run / f"agreement_{judge_file(run, model).stem[6:]}_{Path(labels).stem}.json").write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps(report, indent=2))
     return report
 
@@ -204,6 +205,8 @@ def agreement(run, condition, model):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('step', choices=['interactive', 'sheet', 'judge', 'agree'])
+    parser.add_argument('--labels', default='manual_labels.csv', help='agree: CSV with the scores (same columns)')
+    parser.add_argument('--annotator', default='human', help="agree: who scored; anything but 'human' is reported as an AI annotator")
     parser.add_argument('--limit', type=int, default=0, help='interactive: keep a seeded sample of N answers')
     parser.add_argument('--run', type=Path, required=True, help='output folder of fast_answers.py with answers.jsonl')
     parser.add_argument('--condition', default='fast', choices=['baseline', 'fast'])
@@ -216,7 +219,7 @@ def main():
     elif args.step == 'judge':
         run_judge(args.run, args.condition, args.judge_model)
     else:
-        agreement(args.run, args.condition, args.judge_model)
+        agreement(args.run, args.condition, args.judge_model, args.labels, args.annotator)
 
 
 if __name__ == '__main__':
