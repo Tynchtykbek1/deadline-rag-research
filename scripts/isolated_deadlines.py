@@ -17,6 +17,8 @@ from retrieval_utils import digest
 from run_bm25 import ROOT, read_jsonl
 from windows_job import OwnedJob
 
+DEFAULT_MODEL = 'qwen2.5-coder:3b'
+
 
 def child_environment(port):
     if port == 11434 or not 1024 <= port <= 65535:
@@ -108,14 +110,14 @@ def cleanup_owned(job, service, client):
         signal.signal(signal.SIGINT, prior)
 
 
-def run_case(checkpoints, query, budget, documents, executable, emit):
+def run_case(checkpoints, query, budget, documents, executable, emit, model=DEFAULT_MODEL):
     key = f"{query['id']}-{budget}"
     attempt = checkpoints.folder / 'attempts' / (key + '-' + uuid.uuid4().hex)
     attempt.mkdir(parents=True)
     active = checkpoints.folder / 'active-case.json'
     started = time.perf_counter()
     reservation, port = reserve_port()
-    client = OllamaLocal(base_url=f'http://127.0.0.1:{port}', pending_dir=attempt / 'pending')
+    client = OllamaLocal(model=model, base_url=f'http://127.0.0.1:{port}', pending_dir=attempt / 'pending')
     job, service, result, failure = None, None, None, None
     flush_json(active, {'key': key, 'attempt': str(attempt), 'port': port,
                         'state': 'ownership/cleanup must be confirmed before resume'})
@@ -201,6 +203,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--model', default=DEFAULT_MODEL,
+                        help='Installed local Ollama tag (default: %(default)s)')
     args = parser.parse_args()
     if os.name != 'nt':
         parser.error('Windows Job Objects required')
@@ -218,7 +222,7 @@ def main():
 
 
 def run_experiment(args, executable):
-    config = {'command': 'isolated-deadline-smoke', 'model': 'qwen2.5-coder:3b',
+    config = {'command': 'isolated-deadline-smoke', 'model': args.model,
               'protocol': 'isolated cold-model v1', 'positions': [0, 200, 400], 'budgets': [1, 3, 5, 10],
               'runner_sha256': digest(Path(__file__)), 'ownership_sha256': digest(ROOT / 'scripts/windows_job.py'),
               'ollama_executable_sha256': digest(Path(executable)), 'ollama_executable': executable,
@@ -226,7 +230,7 @@ def run_experiment(args, executable):
     checkpoints = Checkpoints(args.output, config, args.resume)
     if (args.output / 'active-case.json').exists():
         raise RuntimeError('Unconfirmed prior lifecycle: active-case guard requires investigation; refusing resume')
-    client = OllamaLocal()
+    client = OllamaLocal(model=args.model)
     if not client.model_identity['available']:
         raise RuntimeError('Verified installed model required; no download')
     documents = read_jsonl(ROOT / 'data/benchmark/corpus.jsonl')
@@ -241,7 +245,7 @@ def run_experiment(args, executable):
                 for budget in (1, 3, 5, 10):
                     query = queries[position]
                     if f"{query['id']}-{budget}" not in checkpoints.records:
-                        run_case(checkpoints, query, budget, documents, executable, emit)
+                        run_case(checkpoints, query, budget, documents, executable, emit, args.model)
                         summary(checkpoints)
         except BaseException as exc:
             emit(f'STOPPED: {type(exc).__name__}: {exc}')

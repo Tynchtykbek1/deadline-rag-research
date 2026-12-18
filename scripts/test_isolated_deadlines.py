@@ -13,6 +13,17 @@ from windows_job import OwnedJob
 
 
 class IsolationTests(unittest.TestCase):
+    def test_model_tag_reaches_ollama_client(self):
+        # Stop right after the client is built: no server, no generation.
+        with test_temp() as temp:
+            checkpoints = Mock(folder=Path(temp))
+            with patch('isolated_deadlines.reserve_port', return_value=(Mock(), 23001)), \
+                 patch('isolated_deadlines.OllamaLocal', side_effect=KeyboardInterrupt) as local:
+                with self.assertRaises(KeyboardInterrupt):
+                    run_case(checkpoints, {'id': 'q1', 'text': 'test'}, 1, [], 'ollama.exe', print,
+                             model='qwen2.5:1.5b')
+            self.assertEqual(local.call_args.kwargs['model'], 'qwen2.5:1.5b')
+
     @unittest.skipUnless(os.name == 'nt', 'Windows native ownership test')
     def test_native_job_tracks_and_reaps_benign_child_tree(self):
         # No Ollama, sockets, or generation. Exercise real Windows Job APIs.
