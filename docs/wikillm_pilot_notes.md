@@ -17,7 +17,7 @@ Karpathy's "LLM Wiki" idea (GitHub gist, 4 April 2026).
    over the full corpus and over the pilot documents only.
 
 Setup: 10 dev topics, 31 documents, 31 queries. Model `qwen2.5-coder:3b` via Ollama, CPU
-only, `num_predict` 768, `num_ctx` 4096, sources cut to 1,500 characters. The test split was
+only, `num_predict` 768 (runs 1–2) / 1536 (run 3), `num_ctx` 4096, sources cut to 1,500 characters. The test split was
 not used.
 
 ## Runs (on the student's Windows PC, 18 Dec 2026)
@@ -25,6 +25,25 @@ not used.
 |---|---|---|---|---|
 | 1 | 180 s | 6/10 | 0/31 | invalid: a timeout on page 7 triggered the project's Ollama quarantine, so every later call was blocked |
 | 2 | 400 s | 9/10 | 18/31 | partial: query 18 timed out (682 s) and the quarantine blocked the last 13 queries |
+| 3 | 400 s | 10/10 | 31/31 | **complete, 0 errors** (67 min), after the fix in PR #4 (resume, clean stop, 1536 tokens) |
+
+## Main result: run 3 (all 31 queries)
+| Method | Recall@1 | Recall@5 | Time per query |
+|---|---|---|---|
+| WikiLLM pilot | 0.774 | 0.935 | 91.6 s median, 124 s max |
+| BM25, full corpus (3,000 docs) | 0.323 | 1.000 | milliseconds |
+| BM25, pilot docs only | 0.258 | 0.968 | milliseconds |
+
+The model chose the right page for 30 of the 31 queries. Ingest took 118 s per page on average
+(61–179 s), about 20 min for 10 pages. Lint: 0 invalid citations, 1 uncited document.
+Reading: the wiki puts the right document first much more often than BM25, but every query
+needs two LLM calls (about 1.5 min on CPU), so it cannot meet the 1–10 s deadlines. MedQuAD
+questions name the disease, which makes page choice easy and may favour the wiki. Thirty-one
+queries are still a small sample.
+
+Raw outputs: `results/wikillm_pilot_run3/` (run 3), `results/wikillm_pilot_run2/` (run 2).
+
+## Earlier runs (kept for transparency)
 
 The acatalasemia page failed in run 2 with "Incomplete generation". The most likely cause
 is the 768-token output limit, but `done_reason` was not logged, so this is a hypothesis.
@@ -47,7 +66,12 @@ Run 2 `report.json` over all 31 queries, with failures counted as 0: wiki R@1 = 
 query errors 13.
 
 ## Faithfulness finding
-The run 2 pages were checked by hand against `data/benchmark/corpus.jsonl`. About 10
+Run 3: a manual check (done with Claude, not an automatic metric) found that about 24 of the
+53 page sections contain at least one claim that is not in the cited document. Most often
+these are treatment (invented on 9 of 10 pages; the corpus has only resource lists there),
+inheritance type, and a frequency of "1 in 100,000". Lint reported 0 invalid citations.
+
+Run 2 pages were also checked by hand against `data/benchmark/corpus.jsonl`. About 10
 sections state facts that the cited document does not contain. Examples:
 - 1p36 deletion syndrome: "autosomal recessive". The cited document is only a list of resources.
 - 3-M syndrome: "intellectual disability, muscle weakness". This is not in any source.
@@ -58,8 +82,8 @@ Lint reported 0 invalid citations for all of them. A valid citation id does not 
 the text is supported.
 
 ## Limitations of this implementation (fixable)
-- One timeout quarantines all later calls, and the run cannot resume.
-- The output limit (768 tokens) is probably too small, and `done_reason` is not logged.
+- Runs 1–2: one timeout quarantined all later calls, and the 768-token limit cut a page.
+  Fixed in PR #4 (resume, clean stop, 1536 tokens, `done_reason` logged).
 - Only one page is returned per query, and there is no multi-step navigation.
 - The model is a small 3B model on CPU.
 
@@ -74,7 +98,4 @@ the text is supported.
   in the original data (compare ReAct, MemWalker, RAPTOR).
 - A hybrid: the wiki or an index only selects the topic, and the answer comes from the
   original documents via BM25.
-- Fix the pilot code: resume after failure, stop cleanly on quarantine, raise the output
-  limit, log `done_reason`.
-
-Raw outputs of run 2 are in `results/wikillm_pilot_run2/`.
+- Check faithfulness automatically (e.g. an NLI or LLM judge per section) instead of by hand.
