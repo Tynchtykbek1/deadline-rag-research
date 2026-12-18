@@ -119,7 +119,7 @@ class StreamlitIntegrationTest(unittest.TestCase):
     def setUp(self):
         from streamlit.testing.v1 import AppTest
 
-        self.app = AppTest.from_file(str(live.ROOT / "ui_dashboard.py"), default_timeout=45).run()
+        self.app = AppTest.from_file(str(live.ROOT / "demo" / "ui_dashboard.py"), default_timeout=45).run()
         self.assertFalse(self.app.exception)
 
     def navigate(self, page):

@@ -15,11 +15,13 @@ execution timeline, source excerpts, and measured deadline outcome.
 For a fresh checkout, use `git clone --config core.autocrlf=false --branch ui-demo https://github.com/Tynchtykbek1/deadline-rag-research.git`.
 The existing runtime checks the frozen benchmark files byte for byte.
 
-From the repository root, using the existing virtual environment:
+From this `demo` folder, using the repository's existing virtual environment
+(Streamlit reads `demo/.streamlit/config.toml` only when started from here):
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-ui.txt
-.\.venv\Scripts\python.exe -m streamlit run ui_dashboard.py --server.address 127.0.0.1
+cd demo
+..\.venv\Scripts\python.exe -m pip install -r requirements-ui.txt
+..\.venv\Scripts\python.exe -m streamlit run ui_dashboard.py --server.address 127.0.0.1
 ```
 
 Open [the local dashboard](http://127.0.0.1:8501). The same commands work with
@@ -33,7 +35,7 @@ To try generation, start an existing local Ollama server on port 11434 with
 residency and local weight status. Run it again to refresh the observation.
 If Ollama is unavailable or generation fails, the CLI can still return
 completed evidence. For an unresolved cancellation marker, follow the
-[generation recovery procedure](generation-recovery.md).
+[generation recovery procedure](../docs/generation-recovery.md).
 
 ## Live experiment and timing
 
@@ -92,8 +94,9 @@ category. The two untimed warm baselines are outside the deadline charts.
 
 ## Tests
 
-Run the integration tests with:
+The research tests live in `scripts/`. The dashboard tests are in this folder;
+run them from `demo`:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s scripts -p "test_*.py"
+..\.venv\Scripts\python.exe -m unittest test_ui_dashboard
 ```

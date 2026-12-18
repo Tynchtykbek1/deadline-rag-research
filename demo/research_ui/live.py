@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 BENCHMARK = ROOT / "data" / "benchmark"
 MODEL = "qwen2.5-coder:3b"
 DEADLINES = (1, 3, 5, 10)
