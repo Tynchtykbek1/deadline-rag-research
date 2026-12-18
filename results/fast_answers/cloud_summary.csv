@@ -1,0 +1,2 @@
+condition,model,queries,num_thread,num_predict,completed_answers,insufficient_evidence,failed,within_10s,mean_s,median_s,max_s,mean_context_chars,mean_token_f1_answered,mean_rouge_l_answered,cited_relevant_doc,relevant_in_evidence,claims_lexically_supported
+cloud,gemini-3.5-flash-lite,20,n/a (cloud),512,11,6,3,17,7.38,5.43,60.18,1232.65,0.524,0.474,8,13,25/25

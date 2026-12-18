@@ -1,0 +1,17 @@
+{
+  "sizes_tried_on_dev": [
+    40,
+    60,
+    100
+  ],
+  "selection_rule": "best dev602 nDCG@10 of passage_hierarchical",
+  "chosen_max_words": 100,
+  "topic_k": 5,
+  "candidate_k": 50,
+  "evidence_k": 3,
+  "document_score": "MaxP (score of best passage)",
+  "retriever": "BM25 k1=1.5 b=0.75",
+  "test_ids": "results/final/test_selected_ids.json",
+  "compare_with": "results/final/test100/comparison.csv (bm25, hierarchical)",
+  "timing_note": "Latency measured on the machine that ran this script."
+}

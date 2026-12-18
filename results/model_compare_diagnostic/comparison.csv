@@ -1,0 +1,3 @@
+model,status,valid,load_ms,prompt_eval_ms,eval_ms,prompt_tokens,output_tokens,total_ms
+qwen2.5-coder:3b,completed,True,10.5259,26475.081,22377.695,691,136,48888.9883
+qwen2.5:1.5b,completed,True,14.7169,16234.921,7989.426,691,88,24279.4166

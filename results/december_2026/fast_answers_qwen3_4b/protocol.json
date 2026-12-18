@@ -1,0 +1,13 @@
+{
+  "model": "qwen3:4b",
+  "queries": ["q_0000001-3","q_0000162-1","q_0000190-5","q_0000213-1","q_0000231-3","q_0000257-5","q_0000470-2","q_0000485-2","q_0000570-3","q_0000612-2","q_0000826-1","q_0000852-3","q_0000870-5","q_0000929-1","q_0000950-1","q_0000959-1","q_0001006-2","q_0001024-5","q_0001090-4","q_0001103-4"],
+  "sample": "random.Random(2026).sample(dev, n)",
+  "conditions": ["fast"],
+  "order": "blocked by condition, warm-up before each block",
+  "threads_fast": 4,
+  "host": "Windows-10-10.0.26300-SP0",
+  "cpu_count_logical": 8,
+  "warm_model": true,
+  "cancellation": "none, answers run to completion",
+  "quality": "token F1 / ROUGE-L vs reference; lexical citation support threshold 0.6; manual labels pending"
+}

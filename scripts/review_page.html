@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Answer review</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:980px;margin:0 auto;padding:12px;background:#fafafa;color:#222}
+#bar{height:10px;background:#ddd;border-radius:5px;overflow:hidden}#fill{height:100%;background:#2a9d5c;width:0}
+h2{margin:10px 0 4px;font-size:18px}.box{background:#fff;border:1px solid #ccc;border-radius:8px;padding:10px 14px;margin:8px 0;line-height:1.5}
+.lab{font-size:12px;text-transform:uppercase;color:#666;letter-spacing:.05em}
+.ok{background:#c8f0d2;border-radius:3px}.no{background:#ffe2c2;border-radius:3px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+button{font-size:18px;padding:8px 18px;border:2px solid #888;border-radius:8px;background:#fff;cursor:pointer}
+button.sel{background:#2a6df4;color:#fff;border-color:#2a6df4}button.nav{font-size:15px;padding:6px 12px}
+.hint{font-size:13px;color:#444}.ev{font-size:14px;margin:4px 0}.note{box-sizing:border-box;width:100%;padding:6px;font-size:14px}
+#done{background:#e8f6ec;border-color:#2a9d5c}
+</style></head><body>
+<div class="row"><b id="pos"></b><span id="count" class="hint"></span><span style="flex:1"></span>
+<label class="hint">Highlight words found in: <select id="cmp"><option value="ref">reference (for correctness)</option><option value="ev">evidence (for faithfulness)</option></select></label></div>
+<div id="bar"><div id="fill"></div></div>
+<h2 id="q"></h2>
+<div class="box"><div class="lab">Answer of the model (green = word also in the compared text, orange = word not there)</div><div id="a"></div></div>
+<div class="box"><div class="lab">Reference answer from MedQuAD (the correct text)</div><div id="r"></div></div>
+<div class="box"><div class="lab">Evidence the model saw</div><div id="e"></div></div>
+<div class="box">
+<div class="row"><b>Correctness</b> <span class="hint">answer says the same as the REFERENCE? 2 = yes, 1 = partly, 0 = no / other fact</span></div>
+<div class="row" id="bc"></div>
+<div class="row"><b>Faithfulness</b> <span class="hint">every claim is in the EVIDENCE? 2 = all, 1 = some, 0 = made up</span></div>
+<div class="row" id="bf"></div>
+<input class="note" id="note" placeholder="note (optional)">
+<div class="hint">Keys: press two digits, first correctness then faithfulness (e.g. 2 then 1), it jumps to the next answer. Arrows: back / forward.</div>
+</div>
+<div class="row"><button class="nav" id="prev">&larr; back</button><button class="nav" id="next">next &rarr;</button><span style="flex:1"></span>
+<button class="nav" id="export">Download manual_labels.csv</button></div>
+<div class="box" id="done" style="display:none"></div>
+<script>
+const DATA=__DATA__;
+const KEY='answer-review-'+DATA.run;
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+let i=0,pendingC=null;
+const STOP=new Set('a an the of and or in on to for with is are was were be by as at it its this that these those from can may such which who what how many people affected also not other some more most have has their they them than about into each one two s1 s2 s3'.split(' '));
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const words=t=>(t.toLowerCase().match(/[a-z0-9']+/g)||[]);
+function mark(text,against){const set=new Set(words(against));
+ return esc(text).replace(/[A-Za-z0-9']+/g,w=>{const l=w.toLowerCase();if(STOP.has(l)||l.length<4)return w;return '<span class="'+(set.has(l)?'ok':'no')+'">'+w+'</span>'})}
+function st(id){return saved[id]||(saved[id]={c:'',f:'',n:''})}
+function persist(){localStorage.setItem(KEY,JSON.stringify(saved))}
+function buttons(el,field){el.innerHTML='';const cur=st(DATA.rows[i].id)[field];
+ [0,1,2].forEach(v=>{const b=document.createElement('button');b.textContent=v;if(String(cur)===String(v))b.className='sel';
+  b.onclick=()=>{st(DATA.rows[i].id)[field]=v;persist();render();autoNext()};el.appendChild(b)})}
+function autoNext(){const s=st(DATA.rows[i].id);if(s.c!==''&&s.f!==''&&i<DATA.rows.length-1){i++;render()}}
+function render(){const r=DATA.rows[i],s=st(r.id);
+ $('pos').textContent='Answer '+(i+1)+' / '+DATA.rows.length+'  ('+r.id+')';
+ const done=DATA.rows.filter(x=>st(x.id).c!==''&&st(x.id).f!=='').length;
+ $('count').textContent=done+' scored';$('fill').style.width=(100*done/DATA.rows.length)+'%';
+ $('q').textContent=r.question;
+ const against=$('cmp').value==='ref'?r.reference:r.evidence.map(e=>e.text).join(' ');
+ $('a').innerHTML=mark(r.answer,against);$('r').textContent=r.reference;
+ $('e').innerHTML=r.evidence.map(e=>'<div class="ev"><b>['+esc(e.label)+']</b> '+esc(e.text)+'</div>').join('');
+ buttons($('bc'),'c');buttons($('bf'),'f');$('note').value=s.n||'';
+ if(done===DATA.rows.length){$('done').style.display='block';$('done').innerHTML='<b>All scored.</b> Click &ldquo;Download manual_labels.csv&rdquo; and tell Claude &ldquo;done&rdquo;.'}else $('done').style.display='none'}
+$('note').oninput=e=>{st(DATA.rows[i].id).n=e.target.value;persist()};
+$('cmp').onchange=render;
+$('prev').onclick=()=>{if(i>0){i--;pendingC=null;render()}};
+$('next').onclick=()=>{if(i<DATA.rows.length-1){i++;pendingC=null;render()}};
+document.addEventListener('keydown',e=>{if(e.target.id==='note')return;
+ if(e.key==='ArrowLeft')$('prev').click();else if(e.key==='ArrowRight')$('next').click();
+ else if('012'.includes(e.key)&&e.key.length===1){const s=st(DATA.rows[i].id);
+  if(pendingC===null){pendingC=e.key;s.c=Number(e.key);persist();render()}else{s.f=Number(e.key);pendingC=null;persist();render();autoNext()}}});
+function q(v){v=String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+$('export').onclick=()=>{const head=['condition','query_id','question','answer','reference_answer_start','correctness_0_1_2','faithfulness_0_1_2','note'];
+ const lines=[head.join(',')];
+ DATA.rows.forEach(r=>{const s=st(r.id);lines.push([DATA.condition,r.id,r.question,r.answer,r.reference.slice(0,700),s.c,s.f,s.n].map(q).join(','))});
+ const blob=new Blob(['\ufeff'+lines.join('\r\n')+'\r\n'],{type:'text/csv'});const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='manual_labels.csv';a.click()};
+render();
+</script></body></html>

@@ -63,7 +63,11 @@ def metrics(ranked_ids, relevant, k):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--split', choices=['dev', 'test'], default='dev')
+    parser.add_argument('--output', type=Path, help='Separate experiment directory (must not exist)')
     args = parser.parse_args()
+    output = args.output or ROOT / 'results' / f'bm25_{args.split}'
+    if output.exists():
+        parser.error('--output already exists; choose a new experiment directory')
     base = ROOT / 'data/benchmark'
     paths = [base / 'corpus.jsonl', base / f'queries_{args.split}.jsonl', base / f'qrels_{args.split}.tsv']
     documents, queries = read_jsonl(paths[0]), read_jsonl(paths[1])
@@ -113,8 +117,7 @@ def main():
         'environment': {'python': platform.python_version(), 'platform': platform.platform()},
         'limitations': 'Incomplete reference-answer qrels; metrics do not measure full relevance or answer generation.',
     }
-    output = ROOT / 'results' / f'bm25_{args.split}'
-    output.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=False)
     for name, rows in [('rankings', runs), ('per_query', per_query)]:
         (output / f'{name}.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in rows), encoding='utf-8')
     (output / 'metrics.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')

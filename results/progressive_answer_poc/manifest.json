@@ -1,0 +1,1 @@
+{"questions": ["q_0000001-1", "q_0000412-1", "q_0000756-1"], "question_positions": [0, 200, 400], "budget_s": 10.0, "ollama_enabled": false, "model": "qwen2.5:1.5b", "extractive_policy": "exact sentence from supplied evidence; no paraphrase", "manual_review_required": true}
