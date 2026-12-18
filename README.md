@@ -1,4 +1,4 @@
-# Hierarchical and Deadline-Aware Retrieval-Augmented Generation
+# Deadline-Aware Hierarchical RAG on MedQuAD
 
 This UniME internship project studies how much useful, source-supported output a
 local RAG pipeline can deliver within a time budget. It compares five retrieval
